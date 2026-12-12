@@ -165,7 +165,7 @@ function migrateFinanceState(){
 }
 migrateFinanceState();
 const monthOf=x=>String(x.date||x.month||'').slice(0,7);
-const splitPaidRows=()=>L('split').flatMap(r=>dueList(r).filter(d=>isPaidDue(r,d.key)).map(d=>({...d,cur:r.cur,paidDate:d.key+'-01',item:r.item})));
+const splitPaidRows=()=>L('split').flatMap(r=>dueList(r).filter(d=>isPaidDue(r,d.key)).map(d=>({...d,cur:r.cur,fxRate:r.fxRate,paidDate:d.key+'-01',item:r.item})));
 const splitOutstanding=()=>L('split').reduce((s,r)=>s+purchaseInfo(r).leftAmt*(r.cur==='AED'?(+r.fxRate||+S.rate||0):1),0);
 const splitPaidForMonth=m=>splitPaidRows().filter(x=>x.key===m).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
 
@@ -214,11 +214,6 @@ function instNowBDT(){
  const n=nowIdx();
  return L('split').filter(r=>r.start&&+r.months>0&&n>=mIdx(r.start)&&n<mIdx(r.start)+(+r.months)).reduce((s,r)=>s+toB((+r.amt||0)/(+r.months),r.cur,r.fxRate),0);
 }
-function instNowBDT(){
-  const n=nowIdx();
-  return L('split').filter(r=>r.start&&+r.months>0&&n>=mIdx(r.start)&&n<mIdx(r.start)+(+r.months)).reduce((s,r)=>s+toB((+r.amt||0)/(+r.months),r.cur),0);
-}
-
 const toA=(a,c)=>c==='AED'?(+a||0):(+a||0)/S.rate;
 const dueDate=x=>x.date?`${String(x.date).slice(0,7)}-11`:'';
 const ccDueA=()=>L('cc').reduce((s,x)=>s+toA(ccOutstanding(x),x.cur),0);
@@ -238,8 +233,8 @@ function renderList(k){
   }).join('');
   const extra=sc.x?`<td>${sc.x(x)}</td>`:'';
   let actions='';
-  if(k==='cc'){const rem=ccOutstanding(x),hist=L('ccPayments').filter(p=>p.ccId===x.id).map(p=>p.date+' '+money(p.amt,p.cur)).join(' · ');actions=(hist?`<div class='k'>${T('পরিশোধের ইতিহাস','Payment history')}: ${hist}</div>`:'')+(rem>0?`<input type='number' step='any' min='0' placeholder='${T('পরিশোধের পরিমাণ','Payment amount')}' data-cc-amount='${x.id}' style='width:115px'><select data-cc-account='${x.id}' style='width:145px'>${accountOptionsHtml()}</select><button class='g' data-cc-payment='${x.id}'>${T('জমা দিন','Record')}</button> `:`<span class='pos'>${T('সম্পূর্ণ পরিশোধিত','Fully paid')}</span> `)}
-  if(k==='loanGiven'||k==='loanTaken'){const pays=L('loanPayments').filter(p=>p.loanKey===k&&p.loanId===x.id),rem=Math.max(0,(+x.amt||0)-pays.reduce((a,p)=>a+(+p.amt||0),0)),hist=pays.map(p=>p.date+' '+money(p.amt,p.cur)).join(' · ');actions=(hist?`<div class='k'>${T('পরিশোধের ইতিহাস','Payment history')}: ${hist}</div>`:'')+`<span class="k">${T('বাকি','Due')}: ${money(rem,x.cur)}</span><input type="number" step="any" min="0" placeholder="${T('পরিশোধের পরিমাণ','Payment amount')}" data-loan-amount="${k}|${x.id}" style="width:115px"><select data-loan-account="${k}|${x.id}" style="width:145px">${accountOptionsHtml()}</select><button class="g" data-loan-payment="${k}|${x.id}">${T('জমা দিন','Record')}</button> `}
+  if(k==='cc'){const rem=ccOutstanding(x),hist=L('ccPayments').filter(p=>p.ccId===x.id).map(p=>p.date+' '+money(p.amt,p.cur)).join(' · ');actions=(hist?`<div class='k'>${T('পরিশোধের ইতিহাস','Payment history')}: ${hist}</div>`:'')+(rem>0?`<input type='number' step='any' min='0' placeholder='${T('পরিশোধের পরিমাণ','Payment amount')}' data-cc-amount='${x.id}' style='width:115px'><select data-cc-account='${x.id}' style='width:145px'>${accountOptionsHtml(x.payFromAccountId||'')}</select><button class='g' data-cc-payment='${x.id}'>${T('জমা দিন','Record')}</button> `:`<span class='pos'>${T('সম্পূর্ণ পরিশোধিত','Fully paid')}</span> `)}
+  if(k==='loanGiven'||k==='loanTaken'){const pays=L('loanPayments').filter(p=>p.loanKey===k&&p.loanId===x.id),settled=k==='loanGiven'?x.returnedOn:x.repaidOn,rem=settled&&!pays.length?0:Math.max(0,(+x.amt||0)-pays.reduce((a,p)=>a+(+p.amt||0),0)),hist=pays.map(p=>p.date+' '+money(p.amt,p.cur)).join(' · ');actions=(hist?`<div class='k'>${T('পরিশোধের ইতিহাস','Payment history')}: ${hist}</div>`:'')+(rem>0?`<span class="k">${T('বাকি','Due')}: ${money(rem,x.cur)}</span><input type="number" step="any" min="0" placeholder="${T('পরিশোধের পরিমাণ','Payment amount')}" data-loan-amount="${k}|${x.id}" style="width:115px"><select data-loan-account="${k}|${x.id}" style="width:145px">${accountOptionsHtml()}</select><button class="g" data-loan-payment="${k}|${x.id}">${T('জমা দিন','Record')}</button> `:`<span class='pos'>${T('সম্পূর্ণ পরিশোধিত','Fully settled')}</span> `)}
   return `<tr>${cells}${extra}<td class="r">${actions}<button class="g" data-del="${k}:${x.id}">×</button></td></tr>`;
  }).join('');
  return `<form data-k="${k}">${ins}<button class="p" type="submit">${T('+ যোগ করুন','+ Add')}</button></form><input type="search" data-filter="1" placeholder="${T('খুঁজুন (বিবরণ, তারিখ, মুদ্রা)...','Search (description, date, currency)...')}" style="width:100%;margin-bottom:8px"><div class="wrap"><table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -581,7 +576,7 @@ function reportTab(){
     ${line(T('ম্যানুয়াল বিনিয়োগের বর্তমান মূল্য','Manual investment current value'),money(t.inv))}
     ${line(T('বিনিয়োগ বিক্রির বাস্তবায়িত লাভ/ক্ষতি','Realized investment P&L'),money(invRealizedForMonth(m)))}
     ${line(T('ঋণের মূল টাকা ফেরত','Loan principal recovered'),money(t.loanRecovered))}
-    ${line(T('ঋণের আংশিক/পূর্ণ পরিশোধ','Loan repayments'),money(L('loanPayments').filter(x=>monthOf(x)===m&&x.loanKey==='loanTaken').reduce((a,x)=>a+toB(x.amt,x.cur,x.fxRate),0)))}
+    ${line(T('ঋণের আংশিক/পূর্ণ পরিশোধ','Loan repayments'),money(L('loanPayments').filter(x=>monthOf(x)===m&&x.loanKey==='loanTaken').reduce((a,x)=>a+toB(x.amt,x.cur,x.fxRate),0)+L('loanTaken').filter(x=>String(x.repaidOn||'').slice(0,7)===m&&!L('loanPayments').some(p=>p.loanKey==='loanTaken'&&p.loanId===x.id)).reduce((a,x)=>a+toB(x.amt,x.cur,x.fxRate),0)))}
     ${line(T('ধার দেওয়া বাকি','Loan receivable'),money(t.loanReceivable))}
     ${line(T('ধার নেওয়া বাকি','Loan payable'),money(t.loanPayable))}
     ${line(T('মোট দায়','Total liabilities'),money(t.liabilities))}
