@@ -120,7 +120,6 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toB=(a,c,r)=>c==='AED'?(+a||0)*(+r||+S.rate||0):(+a||0);
 const money=(n,c='BDT')=>(c==='AED'?'AED ':'৳ ')+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 
-const normCat=v=>String(v||'').trim().toLocaleLowerCase();
 const normCat=v=>String(v||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
 function budgetExpenses(month){
   return [
