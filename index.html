@@ -87,11 +87,11 @@ const T=(b,e)=>en()?e:b;
 const DONE='পরিশোধিত';
 const OPT={'সুজন':'SUJON','বাকি':'Due',[DONE]:'Paid','ব্যবহারযোগ্য':'Usable','হোল্ডকৃত':'Held','মারিয়া':'Maria','মা':'Mother','অন্যান্য':'Other','সাংসারিক খরচ':'Household','বাসা ভাড়া':'House rent','টিউশন ফি':'Tuition fee','কারেন্ট বিল':'Electricity bill','মাদ্রাসার বেতন':'Madrasa salary','ফি':'Fee','ইউটিলিটি বিল':'Utility bill','পোশাক':'Clothing','চিকিৎসা':'Medical','ওয়াইফাই বিল':'Wi-Fi bill','ময়লার বিল':'Waste bill','বেতন':'Salary','প্রফিট':'Profit','টিপস':'Tips','হাদিয়া':'Gift','মাসিক চাঁদা':'Monthly contribution','এককালীন জমা':'One-time deposit','বিকাশ':'bKash','নগদ':'Nagad','ব্যাংক':'Bank','ক্যাশ':'Cash','BD ব্যাংক':'BD Bank','UAE ব্যাংক':'UAE Bank','কিছু নয়':'None','ফান্ড ট্রান্সফার':'Fund transfer'};
 const ol=o=>(en()&&OPT[o])||o;
-const ACC_NONE='কিছু নয়', ACC_LIST=['BD ব্যাংক','UAE ব্যাংক','ক্যাশ'];
+const ACC_NONE='কিছু নয়', ACC_LIST=['BD ব্যাংক','UAE ব্যাংক'];
 const ACC_OPT=[ACC_NONE,...ACC_LIST].join('|');
 const ACC_SRC=ACC_LIST.join('|');
-const ACC_FROM='UAE ব্যাংক|BD ব্যাংক|ক্যাশ';
-const ACC_KEY={'BD ব্যাংক':'bd','UAE ব্যাংক':'uae','ক্যাশ':'cash'};
+const ACC_FROM='UAE ব্যাংক|BD ব্যাংক';
+const ACC_KEY={'BD ব্যাংক':'bd','UAE ব্যাংক':'uae'};
 const accKey=v=>ACC_KEY[v]||null;
 const accCur=a=>a==='uae'?'AED':'BDT';
 const accIn=(amt,cur,a)=>accCur(a)==='AED'?toA(amt,cur||'BDT'):toB(amt,cur||'BDT');
@@ -145,7 +145,7 @@ function flowList(){
   return out;
 }
 function accBal(a){
-  const base=a==='cash'?L('cash').reduce((s,x)=>s+toB(x.amt,x.cur),0):L(a).reduce((s,x)=>s+(+x.amt||0),0);
+  const base=L(a).reduce((s,x)=>s+(+x.amt||0),0);
   return base+flowList().filter(f=>f[0]===a).reduce((s,f)=>s+f[1],0);
 }
 function totals(){
@@ -157,8 +157,8 @@ function totals(){
   const ccDue=L('cc').filter(x=>x.paid!==DONE).reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const goldVal=L('gold').reduce((s,x)=>s+(+x.weight||0)*(+x.rate||0),0);
   const goldNet=goldVal*0.85;
-  const cashVal=accBal('cash');
-  const assets=bankB+bankA*S.rate+inv+goldVal+cashVal;
+  const cashVal=bankB+bankA*S.rate;
+  const assets=inv+goldVal+cashVal;
   const sumM=(k)=>L(k).filter(thisM).reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const loanBack=L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const inc=sumM('income')+loanBack, exp=sumM('daily'), fam=sumM('family'), mos=sumM('mosque');
@@ -283,7 +283,7 @@ function dash(){
 
   <div class="card">
     <h3>${T('অ্যাকাউন্ট ব্যালেন্স','Account balances')}</h3>
-    <div class="grid">${tile('BD ব্যাংক (BDT)',money(t.bankB))}${tile('UAE ব্যাংক (AED)',money(t.bankA,'AED'))}${tile(T('ক্যাশ','Cash'),money(t.cashVal))}</div>
+    <div class="grid">${tile('BD ব্যাংক (BDT)',money(t.bankB))}${tile('UAE ব্যাংক (AED)',money(t.bankA,'AED'))}${tile(T('ক্যাশ এসেট (অটো)','Cash asset (auto)'),money(t.cashVal))}</div>
   </div>
   <div class="card">
     <h3>${T('ঋণ ও অন্যান্য','Loans & other')}</h3>
@@ -393,6 +393,10 @@ function bnWords(n){
   if(rs)parts.push(B[rs]);
   return parts.join(' ');
 }
+function cashTab(){
+  const uaeBDT=accBal('uae')*S.rate, bdBDT=accBal('bd');
+  return `<div class='grid'><div class='card'><div class='k'>${T('UAE ব্যাংক (BDT-তে)','UAE bank (in BDT)')}</div><div class='v'>${money(uaeBDT)}</div></div><div class='card'><div class='k'>${T('BD ব্যাংক (BDT)','BD bank (BDT)')}</div><div class='v'>${money(bdBDT)}</div></div></div><div class='card'><h3>${T('মোট ক্যাশ এসেট (অটো)','Total cash asset (auto)')}</h3><div class='v'>${money(uaeBDT+bdBDT)}</div><div class='k'>${T('এটি ব্যাংক থেকে অটো হিসাব হয়। হাতের নগদ টাকা আলাদা না রেখে ব্যাংক অ্যাকাউন্টে "হ্যান্ড ক্যাশ" নামে এন্ট্রি দিন।','Calculated automatically from bank accounts. Keep hand cash as a "Hand cash" entry in a bank account.')}</div></div>`;
+}
 function bdTab(){
   const usable=L('bd').filter(x=>x.kind!=='হোল্ডকৃত').reduce((s,x)=>s+(+x.amt||0),0);
   const held=L('bd').filter(x=>x.kind==='হোল্ডকৃত').reduce((s,x)=>s+(+x.amt||0),0);
@@ -463,7 +467,7 @@ function tabDash(){
     case 'family': {const f=L('family').filter(thisM);const tot=sum(f,x=>toB(x.amt,x.cur));const by=n=>sum(f.filter(x=>x.member===n),x=>toB(x.amt,x.cur));return grid(tile(T('এই মাসের মোট','This month total'),money(tot))+tile(ol('মারিয়া'),money(by('মারিয়া')))+tile(ol('মা'),money(by('মা')))+tile(ol('অন্যান্য'),money(by('অন্যান্য'))))}
     case 'mosque': {const m=L('mosque'),yr=ym().slice(0,4);return grid(tile(T('এই মাস','This month'),money(t.mos))+tile(T('এই বছর','This year'),money(sum(m.filter(x=>String(x.month||'').startsWith(yr)),x=>+x.amt||0)))+tile(T('মোট পরিশোধ','Total paid'),money(sum(m,x=>+x.amt||0))))}
     case 'gold': {const g=L('gold');const w=sum(g,x=>+x.weight||0);return grid(tile(T('মোট ওজন','Total weight'),`${w.toFixed(2)} ${T('গ্রাম','g')}`)+tile(T('মোট মূল্য','Total value'),money(t.goldVal))+tile(T('১৫% বাদে','after 15%'),money(t.goldNet)))}
-    case 'cash': {return grid(tile(T('মোট ক্যাশ (BDT)','Total cash (BDT)'),money(t.cashVal))+tile(T('এন্ট্রি সংখ্যা','Entries'),L('cash').length))}
+    case 'cash': {return ''}
     case 'loanGiven': case 'loanTaken': {const l=L(tab);const tot=sum(l,x=>toB(x.amt,x.cur));const od=l.filter(x=>x.ret&&x.ret<td).length;return grid(tile(T('মোট','Total'),money(tot))+tile(T('লেনদেন সংখ্যা','Transactions'),l.length)+tile(T('মেয়াদ পার হয়েছে','Overdue'),od))}
     default: return '';
   }
@@ -580,7 +584,7 @@ function render(){
   else if(tab==='conv')h=conv();
   else if(tab==='zakat')h=zakat();
   else if(tab==='split')h=splitTab();
-  else if(tab==='bd')h=bdTab();
+  else if(tab==='cash')h=cashTab();else if(tab==='bd')h=bdTab();
   else if(tab==='cfa')h=cfaTab();
   else if(tab==='inv')h=invTab();
   else if(tab==='mosque')h=mosqueTab();
