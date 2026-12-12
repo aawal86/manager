@@ -108,7 +108,7 @@ const SC=()=>({
  loanGiven:{t:T('ধার দেওয়া','Loan Given'),f:[['date','date','তারিখ','Date'],['name','text','নাম','Name'],['amt','num','পরিমাণ','Amount'],['ret','date','ফেরতের তারিখ','Return date'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['accountId','account','কোন অ্যাকাউন্ট থেকে','Paid from account']]},
  loanTaken:{t:T('ধার নেওয়া','Loan Taken'),f:[['date','date','তারিখ','Date'],['name','text','নাম','Name'],['amt','num','পরিমাণ','Amount'],['ret','date','ফেরতের তারিখ','Return date'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['accountId','account','কোন অ্যাকাউন্টে এসেছে','Received in account']]},
  cfa:{t:'CFA সমিতি',f:[['date','date','তারিখ','Date'],['type','sel','ধরন','Type','মাসিক চাঁদা|এককালীন জমা'],['amt','num','টাকা (BDT)','Amount (BDT)'],['accountId','account','কোন অ্যাকাউন্ট থেকে','Paid from account']]},
- income:{t:T('মাসিক আয়','Monthly Income'),f:[['month','month','মাস','Month'],['src','sel','উৎস','Source','বেতন|প্রফিট|টিপস|হাদিয়া'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','আয়','Income'],['accountId','account','কোন অ্যাকাউন্টে জমা','Deposit to account']]}
+ income:{t:T('মাসিক আয়','Monthly Income'),f:[['month','month','মাস','Month'],['src','sel','উৎস','Source','বেতন|প্রফিট|টিপস|হাদিয়া'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','আয়','Income'],['accountId','account','কোন অ্যাকাউন্টে জমা','Deposit to account']]},
   transfers:{t:T('অ্যাকাউন্ট ট্রান্সফার','Account Transfers'),f:[['date','date','তারিখ','Date'],['fromAccountId','account','যে অ্যাকাউন্ট থেকে','From account'],['toAccountId','account','যে অ্যাকাউন্টে','To account'],['amt','num','পরিমাণ','Amount'],['note','text','নোট','Note']]}
 });
 
@@ -349,7 +349,7 @@ function splitTab(){
   }
   const cards=rows.map(r=>{
     const info=purchaseInfo(r);
-    const lines=dueList(r).map(x=>{const paid=isPaidDue(r,x.key);return `<div class='line'><span>${x.no}/${r.months} · ${x.date}</span><span class='r'>${money(x.amt,r.cur)} <button class='g' data-split-pay='${r.id}|${x.key}' style='margin-left:8px'>${paid?T('✓ পরিশোধিত','✓ Paid'):T('বাকি','Unpaid')}</button></span></div>`}).join('');
+    const lines=dueList(r).map(x=>{const paid=isPaidDue(r,x.key);return `<div class='line'><span>${x.no}/${r.months} · ${x.date}<div class='k'><select data-split-account='${r.id}|${x.key}' style='width:160px'>${accountOptionsHtml(r.paidFrom?.[x.key]||'')}</select></div></span><span class='r'>${money(x.amt,r.cur)} <button class='g' data-split-pay='${r.id}|${x.key}' style='margin-left:8px'>${paid?T('✓ পরিশোধিত','✓ Paid'):T('বাকি','Unpaid')}</button></span></div>`}).join('');
     return `<div class='card'><h3>${r.item||T('নামহীন','Unnamed')}</h3><div class='k'>${money(r.amt,r.cur)} · ${r.months} ${T('কিস্তি','installments')} · ${T('কেনার তারিখ','Purchase date')}: ${r.start} · ${info.text}</div><div style='margin-top:10px'>${lines}</div></div>`;
   }).join('')||`<div class='card'><div class='k'>${T('কোনো কেনাকাটা নেই','No purchases')}</div></div>`;
   return `<div class='card'><h3>${T('পরের ৬ মাসের বাকি কিস্তি (AED)','Next 6 months unpaid installments (AED)')}</h3>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
