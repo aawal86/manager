@@ -126,7 +126,8 @@ function totals(){
   const cashVal=L('cash').reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const assets=bankB+bankA*S.rate+inv+goldVal+cashVal;
   const sumM=(k)=>L(k).filter(thisM).reduce((s,x)=>s+toB(x.amt,x.cur),0);
-  const inc=sumM('income'), exp=sumM('daily'), fam=sumM('family'), mos=sumM('mosque');
+  const loanBack=L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const inc=sumM('income')+loanBack, exp=sumM('daily'), fam=sumM('family'), mos=sumM('mosque');
   return {bankA,bankB,inv,invCost,ccDue,assets,goldVal,goldNet,cashVal,inc,exp,fam,mos,sav:inc-exp-fam-mos};
 }
 
@@ -154,7 +155,7 @@ function renderList(k){
   const rows=L(k).slice().reverse().map(x=>{
     const cells=vis.map(([n,ty])=>{if(k==='gold'&&n==='rate')return `<td><input type="number" step="any" value="${x.rate||0}" data-edit="gold|${x.id}|rate" style="flex:none;width:110px;padding:4px 6px"></td>`;let v=x[n];if(ty==='num')v=money(v,x.cur||(k==='uae'?'AED':'BDT'));else if(ty==='sel'||n==='collector')v=ol(v);if(k==='split'&&n==='item')return `<td><input type="text" value="${v||''}" data-edit="${k}|${x.id}|${n}" style="flex:none;width:140px;padding:4px 6px"></td>`;if((k==='cc'||k==='split')&&(ty==='date'||ty==='month'))return `<td><input type="${ty}" value="${v||''}" data-edit="${k}|${x.id}|${n}" style="flex:none;width:auto;padding:4px 6px"></td>`;return `<td>${v??''}</td>`}).join('');
     const extra=sc.x?`<td>${sc.x(x)}</td>`:'';
-    const tog=k==='cc'?`<button class="g" data-tog="${x.id}">✓/↺</button> `:'';
+    const tog=k==='cc'?`<button class="g" data-tog="${x.id}">✓/↺</button> `:(k==='loanTaken'||k==='loanGiven')?`<button class="g" data-loan="${k}|${x.id}">${(k==='loanTaken'?x.repaidOn:x.returnedOn)?T('↺ খোলা','↺ Reopen'):T('✓ শোধ','✓ Settled')}</button> `:'';
     return `<tr>${cells}${extra}<td class="r">${tog}<button class="g" data-del="${k}:${x.id}">×</button></td></tr>`;
   }).join('');
   return `<form data-k="${k}">${ins}<button class="p" type="submit">${T('+ যোগ করুন','+ Add')}</button></form>
@@ -365,9 +366,23 @@ function webPanel(){
 }
 function flowCard(){
   const t=totals();
-  const items=[[T('আয়','Income'),t.inc,'#059669'],[T('খরচ','Expenses'),t.exp,'#e11d48'],[T('পরিবার','Family'),t.fam,'#d97706'],[T('মসজিদ','Mosque'),t.mos,'#0f766e'],[T('সঞ্চয়','Savings'),Math.max(t.sav,0),'#c9a227']];
+  const monthIncome=L('income').filter(thisM);
+  const incAED=monthIncome.filter(x=>x.cur==='AED').reduce((s,x)=>s+(+x.amt||0),0);
+  const incBDT=monthIncome.filter(x=>x.cur!=='AED').reduce((s,x)=>s+(+x.amt||0),0);
+  const loanGivenM=L('loanGiven').filter(thisM).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const loanRepayM=L('loanTaken').filter(x=>String(x.repaidOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const loanBackM=L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const items=[
+    [T('আয় (BDT মোট)','Income (BDT total)'),t.inc,'#059669',`${money(incAED,'AED')} + ${money(incBDT)}${loanBackM?` + ${money(loanBackM)} ${T('হাওলাত ফেরত','loan returned')}`:''}`],
+    [T('খরচ','Expenses'),t.exp,'#e11d48'],
+    [T('পরিবার','Family'),t.fam,'#d97706'],
+    [T('মসজিদ','Mosque'),t.mos,'#0f766e'],
+    [T('লোন দিয়েছি','Loan given'),loanGivenM,'#7c3aed'],
+    [T('লোন পরিশোধ','Loan repayment'),loanRepayM,'#db2777'],
+    [T('সঞ্চয়','Savings'),Math.max(t.sav,0),'#c9a227']
+  ];
   const mx=Math.max(...items.map(i=>i[1]),1);
-  return `<div class='card'><h3>${T('এই মাসের প্রবাহ',"This month's flow")}</h3>${items.map(([l,v,c])=>`<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px'><span>${l}</span><b>${money(v)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${(v/mx*100).toFixed(1)}%;background:${c};border-radius:99px;transition:width .6s'></div></div></div>`).join('')}</div>`;
+  return `<div class='card'><h3>${T('এই মাসের প্রবাহ',"This month's flow")}</h3>${items.map(([l,v,c,sub])=>`<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px'><span>${l}${sub?`<div class='k'>${sub}</div>`:''}</span><b>${money(v)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${(v/mx*100).toFixed(1)}%;background:${c};border-radius:99px;transition:width .6s'></div></div></div>`).join('')}</div>`;
 }
 function printHead(){
   const name=(tabs().find(x=>x[0]===tab)||[])[1]||'';
@@ -476,6 +491,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
   if(t.dataset.schedReset){delete S.schedStart;save();render();return}
   if(t.dataset.del){const[k,i]=t.dataset.del.split(':');S[k]=L(k).filter(x=>x.id!==i);save();render();return}
+  if(t.dataset.loan){const[k,id]=t.dataset.loan.split('|');const r=L(k).find(x=>x.id===id);if(r){const f=k==='loanTaken'?'repaidOn':'returnedOn';if(r[f])delete r[f];else r[f]=today();save();render()}return}
   if(t.dataset.tog){const row=L('cc').find(x=>x.id===t.dataset.tog);if(row){row.paid=row.paid===DONE?'বাকি':DONE;}save();render();return}
   if(t.id==='save'){save();t.textContent=T('✓ সেভ হয়েছে','✓ Saved');setTimeout(applyStatic,1500);return}
   if(t.id==='lang'){S.lang=en()?'bn':'en';save();render();return}
