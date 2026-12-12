@@ -134,22 +134,23 @@ const invSoldValue=id=>L('invSales').filter(x=>x.investmentId===id).reduce((s,x)
 const invCurrentValue=r=>Math.max(0,(+r.val||0)-invSoldValue(r.id));
 const invRemainingCost=r=>Math.max(0,(+r.cost||0)-invSoldCost(r.id));
 const invRealized=()=>L('invSales').reduce((s,x)=>s+toB((+x.saleProceeds||0)-(+x.costBasis||0),x.cur,x.fxRate),0);
+const invRealizedForMonth=m=>L('invSales').filter(x=>monthOf(x)===m).reduce((s,x)=>s+toB((+x.saleProceeds||0)-(+x.costBasis||0),x.cur,x.fxRate),0);
 
 const ccOutstanding=r=>r.paid===DONE?0:Math.max(0,(+r.amt||0)-L('ccPayments').filter(p=>p.ccId===r.id).reduce((s,p)=>s+(+p.amt||0),0));
 const movements=()=>{
- const out=[],add=(accountId,date,amt,cur,sign,source,label)=>{if(accountId&&+amt)out.push({accountId,date:String(date||today()),amt:+amt,cur:cur||'BDT',sign,source,label:label||source})};
- ['income'].forEach(k=>L(k).forEach(x=>add(x.accountId,x.month,x.amt,x.cur,1,k,x.src)));
- ['daily','family','mosque','cfa'].forEach(k=>L(k).forEach(x=>add(x.accountId,x.date,x.amt,x.cur||'BDT',-1,k,x.desc||x.note||x.type||k)));
- L('inv').forEach(x=>add(x.accountId,x.date,x.cost,x.cur,-1,'inv',x.name));
- L('invSales').forEach(x=>add(x.accountId,x.date,x.saleProceeds,x.cur,1,'invSale',x.note||x.investmentId));
- L('gold').forEach(x=>add(x.accountId,x.date,x.cost,'BDT',-1,'gold',x.name));
- L('loanGiven').forEach(x=>add(x.accountId,x.date,x.amt,x.cur,-1,'loanGiven',x.name));
- L('loanTaken').forEach(x=>add(x.accountId,x.date,x.amt,x.cur,1,'loanTaken',x.name));
- L('loanPayments').filter(x=>L(x.loanKey).some(r=>r.id===x.loanId)).forEach(x=>add(x.accountId,x.date,x.amt,x.cur,x.loanKey==='loanGiven'?1:-1,'loanPayment',x.name));
- L('ccPayments').filter(x=>L('cc').some(r=>r.id===x.ccId)).forEach(x=>add(x.accountId,x.date,x.amt,x.cur,-1,'ccPayment',x.name));
- L('cc').filter(x=>x.paid===DONE&&!L('ccPayments').some(p=>p.ccId===x.id)).forEach(x=>add(x.payFromAccountId,x.paidDate||x.date,x.amt,x.cur,-1,'cc',x.name));
- L('split').forEach(r=>dueList(r).filter(d=>isPaidDue(r,d.key)).forEach(d=>add(r.paidFrom?.[d.key],d.key+'-01',d.amt,r.cur,-1,'split',r.item)));
- L('transfers').forEach(x=>{add(x.fromAccountId,x.date,x.fromAmt,accountCurrency(x.fromAccountId),-1,'transfer',x.note);add(x.toAccountId,x.date,x.toAmt,accountCurrency(x.toAccountId),1,'transfer',x.note)});
+ const out=[],add=(accountId,date,amt,cur,sign,source,label,fxRate)=>{if(accountId&&+amt)out.push({accountId,date:String(date||today()),amt:+amt,cur:cur||'BDT',sign,source,label:label||source,fxRate:fxRate||S.rate})};
+ ['income'].forEach(k=>L(k).forEach(x=>add(x.accountId,x.month,x.amt,x.cur,1,k,x.src,x.fxRate)));
+ ['daily','family','mosque','cfa'].forEach(k=>L(k).forEach(x=>add(x.accountId,x.date,x.amt,x.cur||'BDT',-1,k,x.desc||x.note||x.type||k,x.fxRate)));
+ L('inv').forEach(x=>add(x.accountId,x.date,x.cost,x.cur,-1,'inv',x.name,x.fxRate));
+ L('invSales').forEach(x=>add(x.accountId,x.date,x.saleProceeds,x.cur,1,'invSale',x.note||x.investmentId,x.fxRate));
+ L('gold').forEach(x=>add(x.accountId,x.date,x.cost,'BDT',-1,'gold',x.name,1));
+ L('loanGiven').forEach(x=>add(x.accountId,x.date,x.amt,x.cur,-1,'loanGiven',x.name,x.fxRate));
+ L('loanTaken').forEach(x=>add(x.accountId,x.date,x.amt,x.cur,1,'loanTaken',x.name,x.fxRate));
+ L('loanPayments').filter(x=>L(x.loanKey).some(r=>r.id===x.loanId)).forEach(x=>add(x.accountId,x.date,x.amt,x.cur,x.loanKey==='loanGiven'?1:-1,'loanPayment',x.name,x.fxRate));
+ L('ccPayments').filter(x=>L('cc').some(r=>r.id===x.ccId)).forEach(x=>add(x.accountId,x.date,x.amt,x.cur,-1,'ccPayment',x.name,x.fxRate));
+ L('cc').filter(x=>x.paid===DONE&&!L('ccPayments').some(p=>p.ccId===x.id)).forEach(x=>add(x.payFromAccountId,x.paidDate||x.date,x.amt,x.cur,-1,'cc',x.name,x.fxRate));
+ L('split').forEach(r=>dueList(r).filter(d=>isPaidDue(r,d.key)).forEach(d=>add(r.paidFrom?.[d.key],d.key+'-01',d.amt,r.cur,-1,'split',r.item,r.fxRate)));
+ L('transfers').forEach(x=>{add(x.fromAccountId,x.date,x.fromAmt,accountCurrency(x.fromAccountId),-1,'transfer',x.note,S.rate);add(x.toAccountId,x.date,x.toAmt,accountCurrency(x.toAccountId),1,'transfer',x.note,S.rate)});
  return out;
 };
 const accountBalance=(kind,row)=>{
@@ -202,7 +203,7 @@ function totals(){
  const sumM=k=>L(k).filter(x=>monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
  const loanRecovered=L('loanPayments').filter(x=>x.loanKey==='loanGiven'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0)+L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()&&!L('loanPayments').some(p=>p.loanKey==='loanGiven'&&p.loanId===x.id)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
  const inc=sumM('income'),exp=sumM('daily'),fam=sumM('family'),mos=sumM('mosque'),splitPaid=splitPaidForMonth(ym());
- return {bankA,bankB,inv,invCost,cfaAsset,ccDue,assets,liabilities,netWorth,loanReceivable,loanPayable,loanRecovered,goldVal,goldCost,goldNet,cashVal,splitDue,splitPaid,inc,exp,fam,mos,sav:inc-exp-fam-mos-splitPaid};
+ return {bankA,bankB,inv,invCost,invRealizedProfit,cfaAsset,ccDue,assets,liabilities,netWorth,loanReceivable,loanPayable,loanRecovered,goldVal,goldCost,goldNet,cashVal,splitDue,splitPaid,inc,exp,fam,mos,sav:inc-exp-fam-mos-splitPaid};
 }
 function instNowBDT(){
  const n=nowIdx();
@@ -413,7 +414,7 @@ function summaryGrid(){
   const sumOf=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
   const bdU=sumOf(L('bd').filter(x=>x.kind!=='হোল্ডকৃত'),x=>accountBalance('bd',x));
   const bdH=sumOf(L('bd').filter(x=>x.kind==='হোল্ডকৃত'),x=>accountBalance('bd',x));
-  const budget=sumOf(L('budget').filter(b=>b.month===m),x=>+x.amt||0);
+  const budget=budgetMonthSummary(m).budget;
   const inst=instNowAED();
   const lg=t.loanReceivable;
   const lt=t.loanPayable;
@@ -434,7 +435,7 @@ function flowCard(){
   const loanTakenM=L('loanTaken').filter(x=>monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const loanRepayM=L('loanPayments').filter(x=>x.loanKey==='loanTaken'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0)+L('loanTaken').filter(x=>String(x.repaidOn||'').slice(0,7)===ym()&&!L('loanPayments').some(p=>p.loanKey==='loanTaken'&&p.loanId===x.id)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const loanBackM=L('loanPayments').filter(x=>x.loanKey==='loanGiven'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0)+L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()&&!L('loanPayments').some(p=>p.loanKey==='loanGiven'&&p.loanId===x.id)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
-  const netFlow=t.sav+loanBackM+loanTakenM-loanGivenM-loanRepayM;
+  const netFlow=movements().filter(x=>monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate)*x.sign,0);
   const items=[
     [T('আয়','Income'),t.inc,'#059669',`${money(incAED,'AED')} + ${money(incBDT)}`],
     [T('খরচ','Expenses'),t.exp,'#e11d48'],
@@ -569,7 +570,7 @@ function reportTab(){
     ${line(T('বাকি কিস্তির দায়','Outstanding installments'),money(t.splitDue))}
     ${line(T('CFA জমা (স্বতন্ত্র সম্পদ)','CFA deposits (separate asset)'),money(t.cfaAsset))}
     ${line(T('ম্যানুয়াল বিনিয়োগের বর্তমান মূল্য','Manual investment current value'),money(t.inv))}
-    ${line(T('বিনিয়োগ বিক্রির বাস্তবায়িত লাভ/ক্ষতি','Realized investment P&L'),money(t.invRealizedProfit))}
+    ${line(T('বিনিয়োগ বিক্রির বাস্তবায়িত লাভ/ক্ষতি','Realized investment P&L'),money(invRealizedForMonth(m)))}
     ${line(T('ঋণের মূল টাকা ফেরত','Loan principal recovered'),money(t.loanRecovered))}
     ${line(T('ঋণের আংশিক/পূর্ণ পরিশোধ','Loan repayments'),money(L('loanPayments').filter(x=>monthOf(x)===m&&x.loanKey==='loanTaken').reduce((a,x)=>a+toB(x.amt,x.cur,x.fxRate),0)))}
     ${line(T('ধার দেওয়া বাকি','Loan receivable'),money(t.loanReceivable))}
