@@ -159,8 +159,11 @@ const accountBalance=(kind,row)=>{
  const key=kind+':'+row.id,opening=row.openingAmt==null?(+row.amt||0):(+row.openingAmt||0);
  return opening+movements().filter(m=>m.accountId===key&&m.cur===(row.cur||(kind==='uae'?'AED':'BDT'))).reduce((s,m)=>s+m.amt*m.sign,0);
 };
-if(!S.accountOpeningV1){accountKinds.forEach(k=>L(k).forEach(r=>{if(r.openingAmt==null)r.openingAmt=+r.amt||0}));S.accountOpeningV1=true;save();}
-if(!S.fxSnapshotV1){['income','daily','inv','cc','split','loanGiven','loanTaken','loanPayments'].forEach(k=>L(k).forEach(r=>{if(r.cur==='AED'&&r.fxRate==null)r.fxRate=+S.rate||33.5}));S.fxSnapshotV1=true;save();}
+function migrateFinanceState(){
+ if(!S.accountOpeningV1){accountKinds.forEach(k=>L(k).forEach(r=>{if(r.openingAmt==null)r.openingAmt=+r.amt||0}));S.accountOpeningV1=true;save();}
+ if(!S.fxSnapshotV1){['income','daily','inv','invSales','cc','ccPayments','split','loanGiven','loanTaken','loanPayments'].forEach(k=>L(k).forEach(r=>{if(r.cur==='AED'&&r.fxRate==null)r.fxRate=+S.rate||33.5}));S.fxSnapshotV1=true;save();}
+}
+migrateFinanceState();
 const monthOf=x=>String(x.date||x.month||'').slice(0,7);
 const splitPaidRows=()=>L('split').flatMap(r=>dueList(r).filter(d=>isPaidDue(r,d.key)).map(d=>({...d,cur:r.cur,paidDate:d.key+'-01',item:r.item})));
 const splitOutstanding=()=>L('split').reduce((s,r)=>s+purchaseInfo(r).leftAmt*(r.cur==='AED'?(+r.fxRate||+S.rate||0):1),0);
@@ -699,7 +702,7 @@ document.addEventListener('change',e=>{
 
 document.getElementById('file').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{S=JSON.parse(await f.text());if(!S.rate)S.rate=33.5;if(!S.lang)S.lang='bn';save();render();alert(T('ব্যাকআপ রিস্টোর হয়েছে','Backup restored'))}
+  try{S=JSON.parse(await f.text());if(!S.rate)S.rate=33.5;if(!S.lang)S.lang='bn';migrateFinanceState();save();render();alert(T('ব্যাকআপ রিস্টোর হয়েছে','Backup restored'))}
   catch(err){alert(T('ফাইলটি সঠিক নয়','Invalid file'))}
 });
 
