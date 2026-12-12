@@ -367,7 +367,7 @@ function splitTab(){
     const lines=dueList(r).map(x=>{const paid=isPaidDue(r,x.key);return `<div class='line'><span>${x.no}/${r.months} · ${x.date}<div class='k'><select data-split-account='${r.id}|${x.key}' style='width:160px'>${accountOptionsHtml(r.paidFrom?.[x.key]||'')}</select></div></span><span class='r'>${money(x.amt,r.cur)} <button class='g' data-split-pay='${r.id}|${x.key}' style='margin-left:8px'>${paid?T('✓ পরিশোধিত','✓ Paid'):T('বাকি','Unpaid')}</button></span></div>`}).join('');
     return `<div class='card'><h3>${r.item||T('নামহীন','Unnamed')}</h3><div class='k'>${money(r.amt,r.cur)} · ${r.months} ${T('কিস্তি','installments')} · ${T('কেনার তারিখ','Purchase date')}: ${r.start} · ${info.text}</div><div style='margin-top:10px'>${lines}</div></div>`;
   }).join('')||`<div class='card'><div class='k'>${T('কোনো কেনাকাটা নেই','No purchases')}</div></div>`;
-  return `<div class='card'><h3>${T('পরের ৬ মাসের বাকি কিস্তি (AED)','Next 6 months unpaid installments (AED)')}</h3>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
+  return `<div class='card'><h3>${T('পরের ৬ মাসের বাকি কিস্তি (AED)','Next 6 months unpaid installments (AED)')}</h3><div class='k'>${T('পরিশোধিত কিস্তি মাসিক খরচে যোগ হয়। একই কিস্তি আবার দৈনিক খরচে এন্ট্রি করবেন না, তাহলে দ্বিগুণ গণনা হবে।','Paid installments are included in monthly expenses. Do not enter the same installment again in Daily Expenses, or it will be double-counted.')}</div>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
   ${cards}
   <div class='card'><h3>${T('নতুন কেনাকাটা যোগ করুন','Add new purchase')}</h3>${renderList('split')}</div>`;
 }
@@ -603,6 +603,7 @@ function render(){
   else if(tab==='invSales')h='<div class="card"><h3>'+T('বিনিয়োগ বিক্রি','Investment sales')+'</h3>'+renderList('invSales')+'</div>';
   else if(tab==='accounts')h=accountTab();
   else if(tab==='transfers')h='<div class="card"><h3>'+T('অ্যাকাউন্ট ট্রান্সফার','Account transfer')+'</h3>'+renderList('transfers')+'</div>';
+  else if(tab==='cc')h='<div class="card"><h3>'+T('ক্রেডিট কার্ড','Credit Card')+'</h3><div class="k">'+T('কার্ডের কেনাকাটা দৈনিক খরচে এন্ট্রি করুন, যাতে বাজেট ও খরচে ধরা হয়। এখানে বিলের বাকি ও পেমেন্ট ট্র্যাক হবে; কার্ড বিল পরিশোধকে আবার দৈনিক খরচ হিসেবে দেবেন না।','Enter card purchases in Daily Expenses so they count in budgets and spending. This tab tracks the bill liability and payments; do not record the bill payment as another expense.')+'</div>'+renderList('cc')+'</div>';
   else if(tab==='conv')h=conv();
   else if(tab==='zakat')h=zakat();
   else if(tab==='split')h=splitTab();
