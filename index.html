@@ -129,20 +129,20 @@ const accountRows=()=>accountKinds.flatMap(k=>L(k).map(r=>({key:k+':'+r.id,id:r.
 const accountOptionsHtml=(selected='')=>'<option value="">'+T('অ্যাকাউন্ট নির্বাচন করুন','Select account')+'</option>'+accountRows().map(a=>'<option value="'+a.key+'" '+(a.key===selected?'selected':'')+'>'+ol(a.name)+' · '+a.cur+'</option>').join('');
 const accountCurrency=key=>accountRows().find(a=>a.key===key)?.cur||'BDT';
 const investmentOptionsHtml=(selected='')=>'<option value="">'+T('বিনিয়োগ নির্বাচন করুন','Select investment')+'</option>'+L('inv').map(r=>'<option value="'+r.id+'" '+(r.id===selected?'selected':'')+'>'+ol(r.name||r.id)+' · '+(r.cur||'BDT')+'</option>').join('');
-const invSoldCost=id=>L('invSales').filter(x=>x.investmentId===id).reduce((s,x)=>s+(+x.costBasis||0),0);
-const invSoldValue=id=>L('invSales').filter(x=>x.investmentId===id).reduce((s,x)=>s+(+x.marketValueSold||0),0);
+const invSoldCost=id=>L('invSales').filter(x=>x.investmentId===id&&L('inv').some(r=>r.id===id)).reduce((s,x)=>s+(+x.costBasis||0),0);
+const invSoldValue=id=>L('invSales').filter(x=>x.investmentId===id&&L('inv').some(r=>r.id===id)).reduce((s,x)=>s+(+x.marketValueSold||0),0);
 const invCurrentValue=r=>Math.max(0,(+r.val||0)-invSoldValue(r.id));
 const invRemainingCost=r=>Math.max(0,(+r.cost||0)-invSoldCost(r.id));
-const invRealized=()=>L('invSales').reduce((s,x)=>s+toB((+x.saleProceeds||0)-(+x.costBasis||0),x.cur,x.fxRate),0);
-const invRealizedForMonth=m=>L('invSales').filter(x=>monthOf(x)===m).reduce((s,x)=>s+toB((+x.saleProceeds||0)-(+x.costBasis||0),x.cur,x.fxRate),0);
+const invRealized=()=>L('invSales').filter(x=>L('inv').some(r=>r.id===x.investmentId)).reduce((s,x)=>s+toB((+x.saleProceeds||0)-(+x.costBasis||0),x.cur,x.fxRate),0);
+const invRealizedForMonth=m=>L('invSales').filter(x=>monthOf(x)===m&&L('inv').some(r=>r.id===x.investmentId)).reduce((s,x)=>s+toB((+x.saleProceeds||0)-(+x.costBasis||0),x.cur,x.fxRate),0);
 
-const ccOutstanding=r=>r.paid===DONE?0:Math.max(0,(+r.amt||0)-L('ccPayments').filter(p=>p.ccId===r.id).reduce((s,p)=>s+(+p.amt||0),0));
+const ccOutstanding=r=>{const pays=L('ccPayments').filter(p=>p.ccId===r.id),paid=pays.reduce((s,p)=>s+(+p.amt||0),0);return r.paid===DONE&&!pays.length?0:Math.max(0,(+r.amt||0)-paid)};
 const movements=()=>{
  const out=[],add=(accountId,date,amt,cur,sign,source,label,fxRate)=>{if(accountId&&+amt)out.push({accountId,date:String(date||today()),amt:+amt,cur:cur||'BDT',sign,source,label:label||source,fxRate:fxRate||S.rate})};
  ['income'].forEach(k=>L(k).forEach(x=>add(x.accountId,x.month,x.amt,x.cur,1,k,x.src,x.fxRate)));
  ['daily','family','mosque','cfa'].forEach(k=>L(k).forEach(x=>add(x.accountId,x.date,x.amt,x.cur||'BDT',-1,k,x.desc||x.note||x.type||k,x.fxRate)));
  L('inv').forEach(x=>add(x.accountId,x.date,x.cost,x.cur,-1,'inv',x.name,x.fxRate));
- L('invSales').forEach(x=>add(x.accountId,x.date,x.saleProceeds,x.cur,1,'invSale',x.note||x.investmentId,x.fxRate));
+ L('invSales').filter(x=>L('inv').some(r=>r.id===x.investmentId)).forEach(x=>add(x.accountId,x.date,x.saleProceeds,x.cur,1,'invSale',x.note||x.investmentId,x.fxRate));
  L('gold').forEach(x=>add(x.accountId,x.date,x.cost,'BDT',-1,'gold',x.name,1));
  L('loanGiven').forEach(x=>add(x.accountId,x.date,x.amt,x.cur,-1,'loanGiven',x.name,x.fxRate));
  L('loanTaken').forEach(x=>add(x.accountId,x.date,x.amt,x.cur,1,'loanTaken',x.name,x.fxRate));
@@ -189,7 +189,7 @@ function budgetMonthSummary(month){
 }
 function loanOutstanding(k){
  const settled=k==='loanGiven'?'returnedOn':'repaidOn';
- return L(k).reduce((s,r)=>{const paid=L('loanPayments').filter(p=>p.loanKey===k&&p.loanId===r.id).reduce((a,p)=>a+(+p.amt||0),0);return s+(r[settled]?0:Math.max(0,(+r.amt||0)-paid)*(r.cur==='AED'?(+r.fxRate||+S.rate||0):1))},0);
+ return L(k).reduce((s,r)=>{const pays=L('loanPayments').filter(p=>p.loanKey===k&&p.loanId===r.id),paid=pays.reduce((a,p)=>a+(+p.amt||0),0),remain=r[settled]&&!pays.length?0:Math.max(0,(+r.amt||0)-paid);return s+remain*(r.cur==='AED'?(+r.fxRate||+S.rate||0):1)},0);
 }
 function totals(){
  const bankA=L('uae').reduce((s,x)=>s+accountBalance('uae',x),0),bankB=L('bd').reduce((s,x)=>s+accountBalance('bd',x),0);
@@ -676,7 +676,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.sched!==undefined){if(!t.value)return;S.schedStart=monthStr(mIdx(t.value)-(+t.dataset.sched));save();render();return}
   if(t.dataset.splitAccount){const[id,key]=t.dataset.splitAccount.split('|'),r=L('split').find(x=>x.id===id);if(r){if(t.value&&accountCurrency(t.value)!==(r.cur||'BDT')){alert(T('কিস্তি ও অ্যাকাউন্টের মুদ্রা এক হতে হবে।','Installment and account currencies must match.'));t.value=r.paidFrom?.[key]||'';return}r.paidFrom=r.paidFrom||{};if(t.value)r.paidFrom[key]=t.value;else delete r.paidFrom[key];save()}return}
-  if(t.dataset.edit){const[k,id,f]=t.dataset.edit.split('|');const row=L(k).find(x=>x.id===id);if(row){const value=t.type==='number'?(+t.value||0):t.value;if((f==='accountId'||f==='payFromAccountId')&&value&&accountCurrency(value)!==(row.cur||'BDT')){alert(T('লেনদেন ও অ্যাকাউন্টের মুদ্রা এক হতে হবে।','Transaction and account currencies must match.'));render();return}if(f==='cur'&&row.accountId&&accountCurrency(row.accountId)!==value){alert(T('অ্যাকাউন্টের মুদ্রার সঙ্গে মিল নেই।','Currency does not match the account.'));render();return}row[f]=value;if(['uae','bd','cash'].includes(k)&&f==='amt')row.openingAmt=+t.value||0;save();render()}return}
+  if(t.dataset.edit){const[k,id,f]=t.dataset.edit.split('|');const row=L(k).find(x=>x.id===id);if(row){const value=t.type==='number'?(+t.value||0):t.value;if((f==='accountId'||f==='payFromAccountId')&&value&&accountCurrency(value)!==(row.cur||'BDT')){alert(T('লেনদেন ও অ্যাকাউন্টের মুদ্রা এক হতে হবে।','Transaction and account currencies must match.'));render();return}if(f==='cur'&&row.accountId&&accountCurrency(row.accountId)!==value){alert(T('অ্যাকাউন্টের মুদ্রার সঙ্গে মিল নেই।','Currency does not match the account.'));render();return}row[f]=value;if(k==='cc'&&f==='amt'&&row.paid===DONE&&L('ccPayments').some(p=>p.ccId===id))row.paid='বাকি';if(['uae','bd','cash'].includes(k)&&f==='amt')row.openingAmt=+t.value||0;save();render()}return}
   if(t.id==='qa'&&t.value){tab=t.value;render();window.scrollTo(0,0);return}
   if(t.dataset.mosqueYear!==undefined){S.mosqueYear=t.value;save();render();return}
   if(t.dataset.familyYear!==undefined){S.familyYear=t.value;S.familyMonth='';save();render();return}
