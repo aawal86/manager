@@ -268,12 +268,12 @@ let unlocked=!S.pin;
 function dash(){
   const t=totals(),pl=t.inv-t.invCost,instN=instNowAED(),ccA=ccDueA(),m=ym(),sumOf=(arr,f)=>arr.reduce((s,x)=>s+f(x),0),tile=(l,v,sub='')=>`<div class="card tl"><div class="k">${l}</div><div class="v">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
   const bdU=sumOf(L('bd').filter(x=>x.kind!=='হোল্ডকৃত'),x=>accountBalance('bd',x)),bdH=sumOf(L('bd').filter(x=>x.kind==='হোল্ডকৃত'),x=>accountBalance('bd',x)),budget=sumOf(L('budget').filter(b=>b.month===m),x=>+x.amt||0),lg=t.loanReceivable,lt=t.loanPayable,cfa=sumOf(L('cfa'),x=>+x.amt||0);
-  const zakatNet=t.netWorth,nis=612.36*(+S.sp||0),zk=nis>0&&zakatNet>=nis?zakatNet*0.025:0;
+  const zakatNet=zakatBase(t),nis=612.36*(+S.sp||0),zk=nis>0&&zakatNet>=nis?zakatNet*0.025:0;
   const up=L('cc').filter(x=>ccOutstanding(x)>0).sort((a,b)=>(dueDate(a)||'')>(dueDate(b)||'')?1:-1).slice(0,5).map(x=>`<div class="line"><span>${dueDate(x)||'—'} · ${x.name||''}</span><span>${money(ccOutstanding(x),x.cur)}</span></div>`).join('')||`<div class="k">${T('কোনো বাকি নেই','No dues')}</div>`;
   return `${topBanners()}<div class="card hero"><div class="k">${T('মোট সম্পদ','Total Assets')}</div><div class="v big">${money(t.assets)}</div><div class="k">${T('ব্যাংক, বিনিয়োগ, সোনা, নগদ ও পাওনা সহ','Including bank, investments, gold, cash and receivables')}</div></div>
   <div class="grid"><div class="card tl"><div class="k">${T('মোট ব্যাংক ব্যালেন্স','Total Bank Balance')}</div><div class="v">${money(t.bankB)}</div><div class="v" style="margin-top:4px">${money(t.bankA,'AED')}</div><div class="k">${T('ব্যবহারযোগ্য','Usable')}: ${money(bdU)} · ${T('হোল্ডকৃত','Held')}: ${money(bdH)}</div></div>${tile(T('স্বর্ণ সম্পদ','Gold Asset'),money(t.goldVal),`${T('ক্রয়মূল্য','Cost')}: ${money(t.goldCost)} · ${T('লাভ/ক্ষতি','P&L')}: ${money(t.goldVal-t.goldCost)}`)}${tile(T('নগদ সম্পদ','Cash Asset'),money(t.cashVal))}${tile(T('মোট বিনিয়োগ','Total Investment'),money(t.inv),`${T('লাভ-ক্ষতি','P&L')}: ${pl>=0?'+':''}${money(pl)}`)}${tile(T('CFA জমা','CFA deposits'),money(t.cfaAsset))}</div>
   <div class="card"><h3>${T('পেমেন্ট','Payments')}</h3><div class="grid">${tile(T('ক্রেডিট কার্ড বাকি','Credit card due'),money(ccA,'AED'))}${tile(T('এই মাসের কিস্তি (স্প্লিট)','This month installments (split)'),money(instN,'AED'))}${tile(T('মোট (ক্রেডিট কার্ড + কিস্তি)','Total (credit card + installments)'),money(ccA+instN,'AED'))}</div><div class="k" style="margin:14px 0 2px">${T('আসন্ন ক্রেডিট কার্ড বিল','Upcoming credit card bills')}</div>${up}</div>
-  <div class="card"><h3>${T('মাসিক হিসাব','Monthly')}</h3><div class="grid">${tile(T('মাসিক আয়','Monthly Income'),money(t.inc))}${tile(T('মাসিক খরচ','Monthly Expenses'),money(t.exp+t.splitPaid))}${tile(T('পারিবারিক খরচ','Family Expenses'),money(t.fam))}${tile(T('মসজিদ চাঁদা (এই মাস)','Mosque Chanda (this month)'),money(t.mos))}${tile(T('মাসিক সঞ্চয়','Monthly Savings'),money(t.sav))}</div></div>
+  <div class="card"><h3>${T('মাসিক হিসাব','Monthly')}</h3><div class="grid">${tile(T('মাসিক আয়','Monthly Income'),money(t.inc))}${tile(T('মাসিক খরচ','Monthly Expenses'),money(t.exp+t.fam+t.mos+t.splitPaid))}${tile(T('পারিবারিক খরচ','Family Expenses'),money(t.fam))}${tile(T('মসজিদ চাঁদা (এই মাস)','Mosque Chanda (this month)'),money(t.mos))}${tile(T('মাসিক সঞ্চয়','Monthly Savings'),money(t.sav))}</div></div>
   ${flowCard()}<div class="card"><h3>${T('ঋণ ও অন্যান্য','Loans & other')}</h3><div class="grid">${tile(T('ধার দেওয়া (পাওনা)','Loan given (receivable)'),money(lg))}${tile(T('ধার নেওয়া (দেনা)','Loan taken (payable)'),money(lt))}${tile(T('মোট দায়','Total liabilities'),money(t.liabilities))}${tile(T('নিট সম্পদ','Net worth'),money(t.netWorth))}${tile(T('বাজেট (এই মাস)','Budget (this month)'),money(budget))}${tile('CFA সমিতি',money(cfa))}${tile(T('যাকাত','Zakat'),money(zk),`${T('নিসাব','Nisab')} ${money(nis)}`)}${tile(T('AED রেট','AED rate'),S.rate+' BDT')}</div><div class='k'>${T('ঋণের পাওনা/দেনা হিসাব সম্পূর্ণ পরিশোধের স্ট্যাটাস অনুযায়ী; আংশিক কিস্তি এখনো সমর্থিত নয়।','Loan receivable/payable uses full-settlement status; partial repayments are not yet supported.')}</div></div>
   ${trendChart()}${momCard()}${dataCard()}${securityCard()}<div class="card"><h3>${T('মাসিক আয়','Monthly Income')}</h3>${renderList('income')}</div>`;
 }
@@ -295,24 +295,25 @@ function conv(){
   <input type="number" step="0.01" data-set="rate" value="${S.rate}"></div>`;
 }
 
+function zakatBase(t){return t.bankB+t.bankA*S.rate+t.inv+t.cashVal+t.goldVal+t.loanReceivable-t.ccDue-t.loanPayable-t.splitDue;}
 function zakat(){
   const t=totals();
   const sp=+S.sp||0;
-  const zBase=t.bankB+t.bankA*S.rate+t.inv+t.cfaAsset+t.cashVal+t.goldVal+t.loanReceivable;
+  const zBase=zakatBase(t);
   const net=zBase-t.ccDue-t.loanPayable-t.splitDue;
   const nisab=612.36*sp;
   const due=nisab>0&&net>=nisab?net*0.025:0;
   return `<div class="card"><h3>${T('যাকাত ক্যালকুলেটর','Zakat Calculator')}</h3>
   <div class="k">${T('১ গ্রাম রূপার দাম (BDT)','Price of 1 gram silver (BDT)')}</div><input type="number" data-set="sp" value="${S.sp||''}">
   <div style="margin-top:12px">
-    <div class="line"><span>${T('বিনিয়োগ ও ক্যাশ','Investment & cash')}</span><span>${money(t.inv+t.cfaAsset+t.cashVal+t.bankB+t.bankA*S.rate)}</span></div>
+    <div class="line"><span>${T('ব্যাংক, বিনিয়োগ, নগদ ও পাওনা','Bank, investments, cash and receivables')}</span><span>${money(t.inv+t.cfaAsset+t.cashVal+t.bankB+t.bankA*S.rate)}</span></div>
     <div class="line"><span>${T('সোনার বর্তমান বাজারমূল্য','Gold current market value')}</span><span>${money(t.goldVal)}</span></div>
-    <div class="line"><span>${T('বাদ: ক্রেডিট কার্ড বাকি','Less: credit card due')}</span><span>${money(t.ccDue)}</span></div>
+    <div class="line"><span>${T('বাদ: কার্ড, ঋণ ও কিস্তির দায়','Less: card, loan and installment liabilities')}</span><span>${money(t.ccDue+t.loanPayable+t.splitDue)}</span></div>
     <div class="line"><span>${T('নিট সম্পদ','Net assets')}</span><span>${money(net)}</span></div>
     <div class="line"><span>${T('নিসাব (৬১২.৩৬ গ্রাম রূপা)','Nisab (612.36 g silver)')}</span><span>${money(nisab)}</span></div>
     <div class="line"><b>${T('যাকাত (২.৫%)','Zakat (2.5%)')}</b><b>${money(due)}</b></div>
   </div>
-  <div class="k" style="margin-top:8px">${T('এটি আনুমানিক হিসাব। সঠিক সিদ্ধান্তের জন্য একজন আলেমের পরামর্শ নিন।','This is an estimate. Consult a scholar for an exact decision.')}</div></div>`;
+  <div class="k" style="margin-top:8px">${T('CFA জমা ব্যক্তিগত মালিকানার অংশ হলে এই হিসাবে আলাদাভাবে বিবেচনা করুন। এটি আনুমানিক হিসাব; যাকাতের চূড়ান্ত সিদ্ধান্তের জন্য আলেমের পরামর্শ নিন।','CFA deposits are excluded unless they are personally owned. This is an estimate; consult a qualified scholar for a final zakat decision.')}</div></div>`;
 }
 
 function mIdx(s){const[y,m]=s.split('-').map(Number);return y*12+m-1}
@@ -379,7 +380,7 @@ function accountTab(){
  const rows=accountRows().map(a=>{const bal=accountBalance(a.kind,a.row),moves=movements().filter(m=>m.accountId===a.key).sort((x,y)=>y.date.localeCompare(x.date)).slice(0,12);
  return `<div class="card"><h3>${ol(a.name)} · ${a.cur}</h3><div class="v">${money(bal,a.cur)}</div><div class="k">${T('প্রারম্ভিক ব্যালেন্স','Opening balance')}: ${money(a.row.openingAmt??a.row.amt,a.cur)}</div>${moves.map(m=>`<div class="line"><span>${m.date} · ${T(m.source,m.source)} · ${ol(m.label)}</span><b class="${m.sign>0?'pos':'neg'}">${m.sign>0?'+':'−'}${money(m.amt,a.cur)}</b></div>`).join('')||`<div class="k">${T('কোনো সংযুক্ত লেনদেন নেই','No linked transactions')}</div>`}</div>`;
  }).join('');
- const unlinked=['income','daily','family','mosque','cfa','inv','gold','loanGiven','loanTaken'].reduce((n,k)=>n+L(k).filter(x=>!x.accountId).length,0)+L('cc').filter(x=>x.paid===DONE&&!x.payFromAccountId&&!L('ccPayments').some(p=>p.ccId===x.id)).length+L('ccPayments').filter(x=>!x.accountId).length+L('split').reduce((n,r)=>n+dueList(r).filter(d=>isPaidDue(r,d.key)&&!r.paidFrom?.[d.key]).length,0);
+ const unlinked=['income','daily','family','mosque','cfa','inv','gold','loanGiven','loanTaken'].reduce((n,k)=>n+L(k).filter(x=>!x.accountId).length,0)+L('cc').filter(x=>x.paid===DONE&&!x.payFromAccountId&&!L('ccPayments').some(p=>p.ccId===x.id)).length+L('ccPayments').filter(x=>!x.accountId).length+L('loanPayments').filter(x=>!x.accountId).length+L('split').reduce((n,r)=>n+dueList(r).filter(d=>isPaidDue(r,d.key)&&!r.paidFrom?.[d.key]).length,0);
  return `<div class="card"><h3>${T('অ্যাকাউন্ট সমন্বয়','Account reconciliation')}</h3><div class="k">${T('আগের ব্যালেন্সগুলো Opening Balance হিসেবে রাখা হয়েছে। নতুন সংযুক্ত লেনদেন থেকে বর্তমান ব্যালেন্স হিসাব হবে।','Existing balances are retained as opening balances. New linked transactions are applied to calculate current balances.')}</div>${unlinked?`<div class="line"><span>${T('অ্যাকাউন্টের সঙ্গে লিংক করা হয়নি এমন এন্ট্রি','Unlinked entries')}</span><b class='neg'>${unlinked}</b></div><div class='k'>${T('অ্যাকাউন্ট নির্ধারণ না থাকলে ঐ এন্ট্রি ব্যালেন্সে প্রভাব ফেলবে না।','Entries without an assigned account do not affect account balances.')}</div>`:''}</div>${rows||`<div class="card">${T('প্রথমে UAE Bank, BD Bank বা Cash-এ অ্যাকাউন্ট যোগ করুন।','Add an account under UAE Bank, BD Bank or Cash first.')}</div>`}`;
 }
 function bdTab(){
@@ -404,10 +405,10 @@ function summaryGrid(){
   const bdH=sumOf(L('bd').filter(x=>x.kind==='হোল্ডকৃত'),x=>accountBalance('bd',x));
   const budget=sumOf(L('budget').filter(b=>b.month===m),x=>+x.amt||0);
   const inst=instNowAED();
-  const lg=sumOf(L('loanGiven'),x=>toB(x.amt,x.cur,x.fxRate));
-  const lt=sumOf(L('loanTaken'),x=>toB(x.amt,x.cur,x.fxRate));
+  const lg=t.loanReceivable;
+  const lt=t.loanPayable;
   const cfa=sumOf(L('cfa'),x=>+x.amt||0);
-  const net=t.netWorth, nis=612.36*(+S.sp||0);
+  const net=zakatBase(t), nis=612.36*(+S.sp||0);
   const zk=nis>0&&net>=nis?net*0.025:0;
   const tile=(l,v,sub='')=>`<div class='card'><div class='k'>${l}</div><div class='v'>${v}</div>${sub?`<div class='k'>${sub}</div>`:''}</div>`;
   return `<div class='grid'>${tile(T('স্বর্ণ সম্পদ','Gold Asset'),money(t.goldVal),`${T('১৫% বাদে','after 15%')} ${money(t.goldNet)}`)}${tile(T('নগদ সম্পদ','Cash Asset'),money(t.cashVal))}${tile(T('BD ব্যবহারযোগ্য','BD usable'),money(bdU),`${T('হোল্ডকৃত','Held')}: ${money(bdH)}`)}${tile('CFA সমিতি',money(cfa))}${tile(T('বাজেট (এই মাস)','Budget (this month)'),money(budget))}${tile(T('কিস্তি (এই মাস)','Installments (this month)'),money(inst,'AED'))}${tile(T('ধার দেওয়া (পাওনা)','Loan given (receivable)'),money(lg))}${tile(T('ধার নেওয়া (দেনা)','Loan taken (payable)'),money(lt))}${tile(T('যাকাত','Zakat'),money(zk),`${T('নিসাব','Nisab')} ${money(nis)}`)}${tile(T('AED রেট','AED rate'),S.rate+' BDT')}</div>`;
@@ -421,8 +422,8 @@ function flowCard(){
   const incAED=monthIncome.filter(x=>x.cur==='AED').reduce((s,x)=>s+(+x.amt||0),0),incBDT=monthIncome.filter(x=>x.cur!=='AED').reduce((s,x)=>s+(+x.amt||0),0);
   const loanGivenM=L('loanGiven').filter(x=>monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const loanTakenM=L('loanTaken').filter(x=>monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
-  const loanRepayM=L('loanPayments').filter(x=>x.loanKey==='loanTaken'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
-  const loanBackM=L('loanPayments').filter(x=>x.loanKey==='loanGiven'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+  const loanRepayM=L('loanPayments').filter(x=>x.loanKey==='loanTaken'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0)+L('loanTaken').filter(x=>String(x.repaidOn||'').slice(0,7)===ym()&&!L('loanPayments').some(p=>p.loanKey==='loanTaken'&&p.loanId===x.id)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+  const loanBackM=L('loanPayments').filter(x=>x.loanKey==='loanGiven'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0)+L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()&&!L('loanPayments').some(p=>p.loanKey==='loanGiven'&&p.loanId===x.id)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const netFlow=t.sav+loanBackM+loanTakenM-loanGivenM-loanRepayM;
   const items=[
     [T('আয়','Income'),t.inc,'#059669',`${money(incAED,'AED')} + ${money(incBDT)}`],
@@ -447,7 +448,7 @@ function tabDash(){
   const tile=(l,v,sub='')=>`<div class='card'><div class='k'>${l}</div><div class='v'>${v}</div>${sub?`<div class='k'>${sub}</div>`:''}</div>`,sum=(arr,f)=>arr.reduce((s,x)=>s+f(x),0),grid=h=>`<div class='grid'>${h}</div>`,td=today(),t=totals();
   switch(tab){
     case 'inv':{const pl=t.inv-t.invCost;return grid(tile(T('মোট বিনিয়োগ','Total investment'),money(t.inv))+tile(T('মোট ক্রয়মূল্য','Total cost'),money(t.invCost))+tile(T('লাভ-ক্ষতি','P&L'),`${pl>=0?'+':''}${money(pl)}`)+tile(T('এন্ট্রি সংখ্যা','Entries'),L('inv').length))}
-    case 'uae':{const a=L('uae'),tot=sum(a,x=>+x.amt||0);return grid(tile(T('মোট (AED)','Total (AED)'),money(tot,'AED'))+tile(T('অ্যাকাউন্ট সংখ্যা','Accounts'),a.length))}
+    case 'uae':{const a=L('uae'),tot=sum(a,x=>accountBalance('uae',x));return grid(tile(T('মোট (AED)','Total (AED)'),money(tot,'AED'))+tile(T('অ্যাকাউন্ট সংখ্যা','Accounts'),a.length))}
     case 'cc':{const c=L('cc').filter(x=>ccOutstanding(x)>0),due=sum(c,x=>toA(ccOutstanding(x),x.cur)),next=c.map(dueDate).filter(Boolean).sort()[0];return grid(tile(T('মোট বাকি (AED)','Total due (AED)'),money(due,'AED'))+tile(T('বাকি বিল','Pending bills'),c.length)+tile(T('পরবর্তী ডিউ','Next due'),next||'—'))}
     case 'daily':{const d=L('daily').filter(thisM),tot=sum(d,x=>toB(x.amt,x.cur,x.fxRate)),days=new Date().getDate();return grid(tile(T('এই মাসের খরচ','This month spending'),money(tot))+tile(T('লেনদেন সংখ্যা','Transactions'),d.length)+tile(T('দিনপ্রতি গড়','Daily average'),money(tot/Math.max(1,days))))}
     case 'family':{const f=L('family').filter(thisM),tot=sum(f,x=>toB(x.amt,x.cur,x.fxRate)),by=n=>sum(f.filter(x=>x.member===n),x=>toB(x.amt,x.cur,x.fxRate));return grid(tile(T('এই মাসের মোট','This month total'),money(tot))+tile(ol('মারিয়া'),money(by('মারিয়া')))+tile(ol('মা'),money(by('মা')))+tile(ol('অন্যান্য'),money(by('অন্যান্য'))))}
