@@ -93,6 +93,8 @@ const ACC_SRC=ACC_LIST.join('|');
 const ACC_FROM='UAE ব্যাংক|BD ব্যাংক';
 const ACC_KEY={'BD ব্যাংক':'bd','UAE ব্যাংক':'uae'};
 const accKey=v=>ACC_KEY[v]||null;
+const REMIT_BONUS=0.025; // বাংলাদেশ সরকারের প্রবাসী প্রণোদনা (অ্যাসেট হিসাবে AED→BDT)
+const aedToBDT=a=>(+a||0)*S.rate*(1+REMIT_BONUS);
 const accCur=a=>a==='uae'?'AED':'BDT';
 const accIn=(amt,cur,a)=>accCur(a)==='AED'?toA(amt,cur||'BDT'):toB(amt,cur||'BDT');
 const tabs=()=>[['dash',T('ড্যাশবোর্ড','Dashboard')],['conv',T('মুদ্রা রূপান্তর','Currency')],['inv',T('বিনিয়োগ','Investment')],['cfa','CFA সমিতি'],['uae',T('ইউএই ব্যাংক','UAE Bank')],['bd',T('বিডি ব্যাংক','BD Bank')],['transfer',T('ফান্ড ট্রান্সফার','Fund transfer')],['cc',T('ক্রেডিট কার্ড','Credit Card')],['split',T('স্প্লিট পেমেন্ট','Split Payment')],['gold',T('স্বর্ণ সম্পদ','Gold Asset')],['cash',T('নগদ সম্পদ','Cash Asset')],['zakat',T('যাকাত','Zakat')],['daily',T('দৈনিক খরচ','Daily Expenses')],['family',T('পারিবারিক খরচ','Family Expenses')],['mosque',T('মসজিদ চাঁদা','Mosque Chanda')],['loanGiven',T('ধার দেওয়া','Loan Given')],['loanTaken',T('ধার নেওয়া','Loan Taken')],['report',T('মাসিক রিপোর্ট','Monthly report')],['trash',T('রিসাইকেল বিন','Recycle bin')]];
@@ -110,7 +112,7 @@ const SC=()=>({
  gold:{t:T('স্বর্ণ সম্পদ','Gold Asset'),f:[['name','text','নাম (গহনা/কয়েন)','Name (jewelry/coin)'],['karat','sel','ক্যারেট','Karat','২৪K|২২K|২১K|১৮K'],['weight','gram','ওজন (গ্রাম)','Weight (gram)'],['rate','num','আজকের রেট/গ্রাম (BDT)',"Today's rate/gram (BDT)"]],
    x:r=>{const v=(+r.weight||0)*(+r.rate||0);return `${T('মূল্য','Value')} ${money(v)} · ${T('১৫% বাদে','after 15%')} ${money(v*0.85)}`}},
  cash:{t:T('নগদ সম্পদ','Cash Asset'),f:[['name','text','কোথায় (ঘরে/ওয়ালেট)','Where (home/wallet)'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','পরিমাণ','Amount']]},
- transfer:{t:T('ফান্ড ট্রান্সফার','Fund transfer'),f:[['date','date','তারিখ','Date'],['from','sel','কোথা থেকে','From',ACC_FROM],['to','sel','কোথায়','To',ACC_SRC],['amt','num','পাঠানো (উৎস অ্যাকাউন্টের মুদ্রায়)','Sent (source currency)'],['recv','num','পৌঁছেছে (গন্তব্যের মুদ্রায়, খালি = অটো)','Received (dest currency, blank = auto)'],['note','text','নোট','Note']]},
+ transfer:{t:T('ফান্ড ট্রান্সফার','Fund transfer'),f:[['date','date','তারিখ','Date'],['from','sel','কোথা থেকে','From',ACC_FROM],['to','sel','কোথায়','To',ACC_SRC],['amt','num','পাঠানো (উৎস অ্যাকাউন্টের মুদ্রায়)','Sent (source currency)'],['recv','num','পৌঁছেছে (গন্তব্যের মুদ্রায়, খালি = অটো; AED→BDT এ ২.৫% সহ)','Received (dest currency, blank = auto; AED→BDT incl. 2.5%)'],['note','text','নোট','Note']]},
  loanGiven:{t:T('ধার দেওয়া','Loan Given'),f:[['date','date','তারিখ','Date'],['name','text','নাম','Name'],['amt','num','পরিমাণ','Amount'],['ret','date','ফেরতের তারিখ','Return date'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['acc','sel','কোন অ্যাকাউন্ট থেকে','From account',ACC_OPT]]},
  loanTaken:{t:T('ধার নেওয়া','Loan Taken'),f:[['date','date','তারিখ','Date'],['name','text','নাম','Name'],['amt','num','পরিমাণ','Amount'],['ret','date','ফেরতের তারিখ','Return date'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['acc','sel','কোন অ্যাকাউন্টে জমা','Deposited to',ACC_OPT]]},
  cfa:{t:'CFA সমিতি',f:[['date','date','তারিখ','Date'],['type','sel','ধরন','Type','মাসিক চাঁদা|এককালীন জমা'],['amt','num','টাকা (BDT)','Amount (BDT)'],['acc','sel','কোন অ্যাকাউন্ট থেকে','From account',ACC_OPT]]},
@@ -141,7 +143,7 @@ function flowList(){
   L('income').forEach(x=>push(x.acc,x.amt,x.cur,1,x.month));
   L('loanGiven').forEach(x=>{push(x.acc,x.amt,x.cur,-1,x.date);if(x.returnedOn)push(x.acc,x.amt,x.cur,1,x.returnedOn)});
   L('loanTaken').forEach(x=>{push(x.acc,x.amt,x.cur,1,x.date);if(x.repaidOn)push(x.acc,x.amt,x.cur,-1,x.repaidOn)});
-  L('transfer').forEach(r=>{const f=accKey(r.from),t=accKey(r.to),sent=+r.amt||0;if(!f||!t||f===t||!sent||!ok(r.date))return;const recv=+r.recv>0?+r.recv:(accCur(f)===accCur(t)?sent:(accCur(t)==='AED'?sent/S.rate:sent*S.rate));out.push([f,-sent]);out.push([t,recv])});
+  L('transfer').forEach(r=>{const f=accKey(r.from),t=accKey(r.to),sent=+r.amt||0;if(!f||!t||f===t||!sent||!ok(r.date))return;const recv=+r.recv>0?+r.recv:(accCur(f)===accCur(t)?sent:(accCur(t)==='AED'?sent/S.rate:aedToBDT(sent)));out.push([f,-sent]);out.push([t,recv])});
   return out;
 }
 function accBal(a){
@@ -157,7 +159,7 @@ function totals(){
   const ccDue=L('cc').filter(x=>x.paid!==DONE).reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const goldVal=L('gold').reduce((s,x)=>s+(+x.weight||0)*(+x.rate||0),0);
   const goldNet=goldVal*0.85;
-  const cashVal=bankB+bankA*S.rate;
+  const cashVal=bankB+aedToBDT(bankA);
   const assets=inv+goldVal+cashVal;
   const sumM=(k)=>L(k).filter(thisM).reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const loanBack=L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
@@ -394,8 +396,8 @@ function bnWords(n){
   return parts.join(' ');
 }
 function cashTab(){
-  const uaeBDT=accBal('uae')*S.rate, bdBDT=accBal('bd');
-  return `<div class='grid'><div class='card'><div class='k'>${T('UAE ব্যাংক (BDT-তে)','UAE bank (in BDT)')}</div><div class='v'>${money(uaeBDT)}</div></div><div class='card'><div class='k'>${T('BD ব্যাংক (BDT)','BD bank (BDT)')}</div><div class='v'>${money(bdBDT)}</div></div></div><div class='card'><h3>${T('মোট ক্যাশ এসেট (অটো)','Total cash asset (auto)')}</h3><div class='v'>${money(uaeBDT+bdBDT)}</div><div class='k'>${T('এটি ব্যাংক থেকে অটো হিসাব হয়। হাতের নগদ টাকা আলাদা না রেখে ব্যাংক অ্যাকাউন্টে "হ্যান্ড ক্যাশ" নামে এন্ট্রি দিন।','Calculated automatically from bank accounts. Keep hand cash as a "Hand cash" entry in a bank account.')}</div></div>`;
+  const uaeBDT=aedToBDT(accBal('uae')), bdBDT=accBal('bd');
+  return `<div class='grid'><div class='card'><div class='k'>${T('UAE ব্যাংক (BDT-তে, +2.5% প্রণোদনা)','UAE bank (in BDT, +2.5% incentive)')}</div><div class='v'>${money(uaeBDT)}</div></div><div class='card'><div class='k'>${T('BD ব্যাংক (BDT)','BD bank (BDT)')}</div><div class='v'>${money(bdBDT)}</div></div></div><div class='card'><h3>${T('মোট ক্যাশ এসেট (অটো)','Total cash asset (auto)')}</h3><div class='v'>${money(uaeBDT+bdBDT)}</div><div class='k'>${T('এটি ব্যাংক থেকে অটো হিসাব হয়। হাতের নগদ টাকা আলাদা না রেখে ব্যাংক অ্যাকাউন্টে "হ্যান্ড ক্যাশ" নামে এন্ট্রি দিন।','Calculated automatically from bank accounts. Keep hand cash as a "Hand cash" entry in a bank account.')}</div></div>`;
 }
 function bdTab(){
   const usable=L('bd').filter(x=>x.kind!=='হোল্ডকৃত').reduce((s,x)=>s+(+x.amt||0),0);
