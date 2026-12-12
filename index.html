@@ -96,9 +96,9 @@ const SC=()=>({
  cc:{t:T('ক্রেডিট কার্ড','Credit Card'),f:[['name','text','কার্ড','Card'],['cur','sel','মুদ্রা','Currency','AED|BDT'],['amt','num','বিল/বাকি','Bill/Due'],['date','month','বিলের মাস','Bill month'],['paid','sel','স্ট্যাটাস','Status',`বাকি|${DONE}`]]},
  split:{t:T('কিস্তিতে কেনাকাটা','Installment purchases'),f:[['item','text','জিনিসের নাম','Item'],['cur','sel','মুদ্রা','Currency','AED|BDT'],['amt','num','মোট দাম','Total price'],['months','num','কত মাসে (কিস্তি)','Months'],['start','date','শুরুর তারিখ','Start date']],
    x:r=>purchaseInfo(r).text},
- budget:{t:T('মাসিক বাজেট','Monthly Budget'),f:[['month','month','বাজেট মাস - বছর','Budget month'],['name','text','বাজেটের নাম','Budget name'],['amt','num','বাজেট অ্যামাউন্ট (BDT)','Budget amount (BDT)']],
-   x:r=>{const sp=[...L('daily'),...L('family')].filter(e=>(e.cat||e.desc||'').trim().toLowerCase()===(r.name||'').trim().toLowerCase()&&String(e.month||e.date||'').startsWith(r.month||ym())).reduce((s,e)=>s+toB(e.amt,e.cur),0);const left=(+r.amt||0)-sp;return `${T('খরচ','Spent')} ${money(sp)} · ${T('বাকি','Left')} <span class="${left>=0?'pos':'neg'}">${money(left)}</span>`}},
- daily:{t:T('দৈনিক খরচ','Daily Expenses'),f:[['date','date','তারিখ','Date'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','পরিমাণ','Amount'],['desc','text','বিবরণ','Description']]},
+ budget:{t:T('মাসিক বাজেট','Monthly Budget'),f:[['month','month','বাজেট মাস - বছর','Budget month'],['name','text','বাজেটের নাম / ক্যাটাগরি','Budget name / category'],['amt','num','বাজেট অ্যামাউন্ট (BDT)','Budget amount (BDT)']],
+   x:r=>{const a=budgetCategoryActual(r.month||ym(),r.name);const left=(+r.amt||0)-a.total;return `${T('খরচ','Spent')} ${money(a.total)} · ${T('বাকি','Left')} <span class="${left>=0?'pos':'neg'}">${money(left)}</span>`}},
+ daily:{t:T('দৈনিক খরচ','Daily Expenses'),f:[['date','date','তারিখ','Date'],['cat','sel','ক্যাটাগরি','Category',CAT_BASE.concat(S.cats||[]).join('|')],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','পরিমাণ','Amount'],['desc','text','বিবরণ / নোট','Description / note']]},
  family:{t:T('পারিবারিক খরচ','Family Expenses'),f:[['date','date','তারিখ','Date'],['member','sel','কাকে দিলাম','Given to','মারিয়া|মা|অন্যান্য'],['cat','sel','কি কারণে দিলাম','Reason',CAT_BASE.concat(S.cats||[]).join('|')],['amt','num','টাকা (BDT)','Amount (BDT)'],['note','text','নোট (অন্যান্য হলে নাম লিখুন)','Note (write name if Other)']]},
  mosque:{t:T('মসজিদ চাঁদা','Mosque Chanda'),f:[['date','date','পরিশোধের তারিখ','Payment date'],['month','month','পরিশোধিত মাসের নাম','Month paid for'],['amt','num','অ্যামাউন্ট (BDT)','Amount (BDT)'],['method','sel','পরিশোধিত মাধ্যম','Method','বিকাশ|নগদ|ব্যাংক|ক্যাশ'],['collector','text','কালেক্টরের নাম','Collector name']]},
  gold:{t:T('স্বর্ণ সম্পদ','Gold Asset'),f:[['name','text','নাম (গহনা/কয়েন)','Name (jewelry/coin)'],['karat','sel','ক্যারেট','Karat','২৪K|২২K|২১K|১৮K'],['weight','gram','ওজন (গ্রাম)','Weight (gram)'],['rate','num','আজকের রেট/গ্রাম (BDT)',"Today's rate/gram (BDT)"]],
@@ -119,6 +119,30 @@ const thisM=x=>String(x.month||x.date||'').startsWith(ym());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toB=(a,c)=>c==='AED'?(+a||0)*S.rate:(+a||0);
 const money=(n,c='BDT')=>(c==='AED'?'AED ':'৳ ')+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const normCat=v=>String(v||'').trim().toLocaleLowerCase();
+function budgetExpenses(month){
+  return [
+    ...L('daily').filter(x=>String(x.date||'').slice(0,7)===month).map(x=>({...x,_source:'daily',_cat:x.cat||x.desc||''})),
+    ...L('family').filter(x=>String(x.date||'').slice(0,7)===month).map(x=>({...x,_source:'family',_cat:x.cat||''}))
+  ];
+}
+function budgetCategoryActual(month,category){
+  const matched=budgetExpenses(month).filter(x=>normCat(x._cat)===normCat(category));
+  return {total:matched.reduce((s,x)=>s+toB(x.amt,x.cur),0),daily:matched.filter(x=>x._source==='daily').reduce((s,x)=>s+toB(x.amt,x.cur),0),family:matched.filter(x=>x._source==='family').reduce((s,x)=>s+toB(x.amt,x.cur),0),count:matched.length};
+}
+function budgetMonthSummary(month){
+  const plans=L('budget').filter(x=>x.month===month);
+  const budget=plans.reduce((s,x)=>s+(+x.amt||0),0);
+  const actual=plans.reduce((s,x)=>s+budgetCategoryActual(month,x.name).total,0);
+  return {budget,actual,remaining:budget-actual,over:Math.max(0,actual-budget),plans};
+}
+function budgetDashboardCard(){
+  const m=ym(), z=budgetMonthSummary(m), pct=z.budget>0?z.actual/z.budget*100:0;
+  if(!z.plans.length)return `<div class="card"><h3>${T('বাজেট বনাম প্রকৃত খরচ','Budget vs actual expenses')}</h3><div class="k">${T('এই মাসে বাজেট এন্ট্রি নেই। Budget ট্যাবে ক্যাটাগরি অনুযায়ী বাজেট যোগ করুন।','No budget entries for this month. Add category budgets in the Budget tab.')}</div></div>`;
+  const rows=z.plans.map(b=>{const a=budgetCategoryActual(m,b.name),left=(+b.amt||0)-a.total,over=left<0,p=+b.amt>0?Math.min(100,a.total/(+b.amt)*100):0;return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${b.name}</span><b class="${over?'neg':'pos'}">${money(a.total)} / ${money(b.amt)}</b></div><div style="height:9px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${p.toFixed(1)}%;background:${over?'#e11d48':'#0f766e'}"></div></div><div class="k">${T('বাকি','Remaining')}: <span class="${over?'neg':'pos'}">${money(left)}</span> · ${T('ডেইলি','Daily')}: ${money(a.daily)} · ${T('ফ্যামিলি','Family')}: ${money(a.family)}</div></div>`}).join('');
+  return `<div class="card"><h3>${T('বাজেট বনাম প্রকৃত খরচ','Budget vs actual expenses')} — ${m}</h3><div class="grid"><div class="card tl"><div class="k">${T('মোট বাজেট','Total budget')}</div><div class="v">${money(z.budget)}</div></div><div class="card tl"><div class="k">${T('মোট খরচ','Actual expenses')}</div><div class="v">${money(z.actual)}</div></div><div class="card tl"><div class="k">${T('বাজেট অবশিষ্ট','Budget remaining')}</div><div class="v ${z.remaining>=0?'pos':'neg'}">${money(z.remaining)}</div></div><div class="card tl"><div class="k">${T('বাজেট অতিক্রম','Over budget')}</div><div class="v ${z.over>0?'neg':'pos'}">${money(z.over)}</div></div></div><div class="k">${T('ব্যবহৃত বাজেট','Budget used')}: ${pct.toFixed(1)}%</div>${rows}</div>`;
+}
 
 function totals(){
   const bankA=L('uae').reduce((s,x)=>s+(+x.amt||0),0);
@@ -194,10 +218,10 @@ function securityCard(){
   return `<div class='card'><h3>${T('নিরাপত্তা (পিন লক)','Security (PIN lock)')}</h3><div class='k'>${T('এটি শুধু এই ব্রাউজারে স্ক্রিন লক করে। ডেটা ব্রাউজারেই থাকে, তাই এটি শক্তিশালী এনক্রিপশন নয়।','This only locks the screen in this browser. Data stays in the browser, so this is not strong encryption.')}</div><button class='g' data-pin-set='1' style='margin-top:10px'>${S.pin?T('পিন পরিবর্তন/বন্ধ','Change / remove PIN'):T('পিন সেট করুন','Set PIN')}</button></div>`;
 }
 function budgetProgress(){
-  const m=ym(); const bs=L('budget').filter(b=>b.month===m);
-  if(!bs.length)return `<div class='card'><h3>${T('এই মাসের বাজেট বনাম খরচ','This month budget vs spending')}</h3><div class='k'>${T('এই মাসে কোনো বাজেট নেই','No budget this month')}</div></div>`;
-  const rows=bs.map(b=>{const sp=[...L('daily'),...L('family')].filter(e=>(e.cat||e.desc||'').trim().toLowerCase()===(b.name||'').trim().toLowerCase()&&String(e.month||e.date||'').startsWith(m)).reduce((s,e)=>s+toB(e.amt,e.cur),0);const bud=+b.amt||0;const pct=bud>0?Math.min(sp/bud*100,100):0;const over=sp>bud;return `<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px'><span>${b.name}</span><b class='${over?'neg':'pos'}'>${money(sp)} / ${money(bud)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${pct.toFixed(1)}%;background:${over?'#e11d48':'#0f766e'};border-radius:99px'></div></div></div>`}).join('');
-  return `<div class='card'><h3>${T('এই মাসের বাজেট বনাম খরচ','This month budget vs spending')}</h3>${rows}</div>`;
+  const m=ym(), z=budgetMonthSummary(m);
+  if(!z.plans.length)return `<div class='card'><h3>${T('এই মাসের বাজেট বনাম খরচ','This month budget vs spending')}</h3><div class='k'>${T('এই মাসে কোনো বাজেট নেই','No budget this month')}</div></div>`;
+  const rows=z.plans.map(b=>{const a=budgetCategoryActual(m,b.name),bud=+b.amt||0,left=bud-a.total,pct=bud>0?Math.min(a.total/bud*100,100):0,over=a.total>bud;return `<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px;gap:8px'><span>${b.name}</span><b class='${over?'neg':'pos'}'>${money(a.total)} / ${money(bud)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${pct.toFixed(1)}%;background:${over?'#e11d48':'#0f766e'};border-radius:99px'></div></div><div class='k'>${T('অবশিষ্ট','Remaining')}: <span class='${left>=0?'pos':'neg'}'>${money(left)}</span> · ${T('ডেইলি','Daily')}: ${money(a.daily)} · ${T('ফ্যামিলি','Family')}: ${money(a.family)}</div></div>`}).join('');
+  return `<div class='card'><h3>${T('এই মাসের বাজেট বনাম খরচ','This month budget vs spending')}</h3><div class='grid'><div class='card tl'><div class='k'>${T('বাজেট','Budget')}</div><div class='v'>${money(z.budget)}</div></div><div class='card tl'><div class='k'>${T('প্রকৃত খরচ','Actual')}</div><div class='v'>${money(z.actual)}</div></div><div class='card tl'><div class='k'>${T('অবশিষ্ট','Remaining')}</div><div class='v ${z.remaining>=0?'pos':'neg'}'>${money(z.remaining)}</div></div></div>${rows}</div>`;
 }
 function catsCard(){
   const chips=(S.cats||[]).map(c=>`<span style='display:inline-block;margin:4px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px'>${c} <button class='g' data-cat-del='${c}' style='padding:0 6px'>×</button></span>`).join('')||`<div class='k'>${T('নিজের কোনো ক্যাটাগরি নেই','No custom categories')}</div>`;
@@ -257,6 +281,8 @@ function dash(){
       ${tile(T('মাসিক সঞ্চয়','Monthly Savings'),money(t.sav))}
     </div>
   </div>
+
+  ${budgetDashboardCard()}
 
   ${flowCard()}
 
@@ -536,11 +562,14 @@ function exportCSV(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-'+today()+'.csv';a.click();
 }
 function reportTab(){
-  const t=totals(), m=ym();
+  const t=totals(), m=ym(), bz=budgetMonthSummary(m);
   const sumM=k=>L(k).filter(x=>String(x.month||x.date||'').startsWith(m)).reduce((s,x)=>s+toB(x.amt,x.cur),0);
   const line=(l,v)=>`<div class='line'><span>${l}</span><b>${v}</b></div>`;
   return `<div class='card'><h3>${T('মাসিক রিপোর্ট','Monthly report')} — ${m}</h3>
     ${line(T('মোট আয় (BDT)','Total income (BDT)'),money(t.inc))}
+    ${line(T('মোট বাজেট','Total budget'),money(bz.budget))}
+    ${line(T('ডেইলি + ফ্যামিলি প্রকৃত খরচ','Daily + family actual expenses'),money(bz.actual))}
+    ${line(T('বাজেট অবশিষ্ট / (অতিরিক্ত)','Budget remaining / (over)'),money(bz.remaining))}
     ${line(T('খরচ','Expenses'),money(sumM('daily')))}
     ${line(T('পরিবার','Family'),money(sumM('family')))}
     ${line(T('মসজিদ চাঁদা','Mosque chanda'),money(sumM('mosque')))}
@@ -549,6 +578,7 @@ function reportTab(){
     ${line(T('এই মাসের বাকি কিস্তি (AED)','Unpaid installments this month (AED)'),money(instNowAED(),'AED'))}
     ${line(T('মোট সম্পদ (BDT)','Total assets (BDT)'),money(t.assets))}
     <div class='k' style='margin-top:10px'>${T('পিডিএফ হিসেবে সেভ করতে উপরের "রিপোর্ট / PDF" বাটনে ক্লিক করুন।','To save as PDF, click the "Report / PDF" button above.')}</div></div>
+    ${budgetDashboardCard()}
     ${flowCard()}`;
 }
 function render(){
