@@ -300,7 +300,7 @@ function splitTab(){
   for(let k=0;k<6;k++){
     const key=monthStr(base+k);
     let tot=0; const items=[];
-    rows.forEach(r=>dueList(r).filter(x=>x.key===key).forEach(x=>{tot+=toA(x.amt,r.cur);items.push(`${r.item||T('নামহীন','Unnamed')}: ${money(x.amt,r.cur)}`)}));
+    rows.forEach(r=>dueList(r).filter(x=>x.key===key&&!isPaidDue(r,x.key)).forEach(x=>{tot+=toA(x.amt,r.cur);items.push(`${r.item||T('নামহীন','Unnamed')}: ${money(x.amt,r.cur)}`)}));
     sched.push(`<div class='line'><span>${k===0&&!S.schedStart?`<b>${T('এই মাস','This month')}</b> · `:''}<input type='month' value='${key}' data-sched='${k}' style='flex:none;width:auto;padding:4px 6px'><div class='k'>${items.join(' · ')||T('কোনো কিস্তি নেই','No installments')}</div></span><span class='r'><b>${money(tot,'AED')}</b></span></div>`);
   }
   const cards=rows.map(r=>{
@@ -308,7 +308,7 @@ function splitTab(){
     const lines=dueList(r).map(x=>{const paid=isPaidDue(r,x.key);return `<div class='line'><span>${x.no}/${r.months} · ${x.date}</span><span class='r'>${money(x.amt,r.cur)} <button class='g' data-split-pay='${r.id}|${x.key}' style='margin-left:8px'>${paid?T('✓ পরিশোধিত','✓ Paid'):T('বাকি','Unpaid')}</button></span></div>`}).join('');
     return `<div class='card'><h3>${r.item||T('নামহীন','Unnamed')}</h3><div class='k'>${money(r.amt,r.cur)} · ${r.months} ${T('কিস্তি','installments')} · ${T('কেনার তারিখ','Purchase date')}: ${r.start} · ${info.text}</div><div style='margin-top:10px'>${lines}</div></div>`;
   }).join('')||`<div class='card'><div class='k'>${T('কোনো কেনাকাটা নেই','No purchases')}</div></div>`;
-  return `<div class='card'><h3>${T('পরের ৬ মাসের মোট কিস্তি (AED)','Next 6 months total installments (AED)')}</h3>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
+  return `<div class='card'><h3>${T('পরের ৬ মাসের বাকি কিস্তি (AED)','Next 6 months unpaid installments (AED)')}</h3>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
   ${cards}
   <div class='card'><h3>${T('নতুন কেনাকাটা যোগ করুন','Add new purchase')}</h3>${renderList('split')}</div>`;
 }
@@ -371,7 +371,7 @@ function flowCard(){
 }
 function printHead(){
   const name=(tabs().find(x=>x[0]===tab)||[])[1]||'';
-  return `<div class='print-only' style='margin-bottom:14px'><h2 style='margin:0'>${T('আবদুল আওয়াল · ব্যক্তিগত অর্থ','Abdul Awal · Personal Finance')}</h2><div class='k'>${name} ${T('রিপোর্ট','Report')} · ${new Date().toLocaleDateString('en-GB')}</div></div>`;
+  return `<div class='print-only' style='margin-bottom:14px'><h2 style='margin:0'>${T('আবদুল আউয়াল · ব্যক্তিগত অর্থ','Abdul Awal · Personal Finance')}</h2><div class='k'>${name} ${T('রিপোর্ট','Report')} · ${new Date().toLocaleDateString('en-GB')}</div></div>`;
 }
 function tabDash(){
   const tile=(l,v,sub='')=>`<div class='card'><div class='k'>${l}</div><div class='v'>${v}</div>${sub?`<div class='k'>${sub}</div>`:''}</div>`;
@@ -461,7 +461,7 @@ function render(){
   applyStatic();
 }
 function applyStatic(){
-  document.getElementById('ttl').textContent=T('আবদুল আওয়াল · অর্থ','Abdul Awal · Finance');
+  document.getElementById('ttl').textContent=T('আবদুল আউয়াল · অর্থ','Abdul Awal · Finance');
   document.getElementById('lang').textContent=en()?'বাংলা':'English';
   document.getElementById('save').textContent=T('সেভ চেঞ্জ','Save changes');
   document.getElementById('exp').textContent=T('এক্সপোর্ট','Export');
