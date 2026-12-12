@@ -130,7 +130,7 @@ function budgetExpenses(month){
 function budgetCategoryActual(month,category){
   const matched=budgetExpenses(month).filter(x=>normCat(x._cat)===normCat(category));
   const daily=matched.filter(x=>x._source==='daily').reduce((s,x)=>s+toB(x.amt,x._currency,x._fxRate),0);
-  const family=matched.filter(x=>x._source==='family').reduce((s,x)=>s+toB(x.amt,x._currency),0);
+  const family=matched.filter(x=>x._source==='family').reduce((s,x)=>s+toB(x.amt,x._currency,x._fxRate),0);
   return {total:daily+family,daily,family,count:matched.length};
 }
 function budgetMonthSummary(month){
@@ -202,7 +202,7 @@ function topBanners(){
 }
 function momCard(){
   const [y,mo]=ym().split('-').map(Number); const pm=mo===1?`${y-1}-12`:`${y}-${pad(mo-1)}`;
-  const tot=(p,k)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(p)).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const tot=(p,k)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(p)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const defs=[['income',T('আয়','Income')],['daily',T('খরচ','Expenses')],['family',T('পরিবার','Family')],['mosque',T('মসজিদ','Mosque')]];
   const rows=defs.map(([k,l])=>{const c=tot(ym(),k),p=tot(pm,k),d=c-p,up=d>=0;return `<div class='line'><span>${l}<div class='k'>${T('আগের মাস','Last month')}: ${money(p)}</div></span><span class='r'><b>${money(c)}</b> <span class='${(k==='income')===up?'pos':'neg'}'>${up?'▲':'▼'} ${money(Math.abs(d))}</span></span></div>`}).join('');
   return `<div class='card'><h3>${T('আগের মাসের তুলনা','Compared with last month')}</h3>${rows}</div>`;
@@ -355,8 +355,8 @@ function summaryGrid(){
   const bdH=sumOf(L('bd').filter(x=>x.kind==='হোল্ডকৃত'),x=>+x.amt||0);
   const budget=sumOf(L('budget').filter(b=>b.month===m),x=>+x.amt||0);
   const inst=instNowAED();
-  const lg=sumOf(L('loanGiven'),x=>toB(x.amt,x.cur));
-  const lt=sumOf(L('loanTaken'),x=>toB(x.amt,x.cur));
+  const lg=sumOf(L('loanGiven'),x=>toB(x.amt,x.cur,x.fxRate));
+  const lt=sumOf(L('loanTaken'),x=>toB(x.amt,x.cur,x.fxRate));
   const cfa=sumOf(L('cfa'),x=>+x.amt||0);
   const net=t.inv+t.cashVal+t.goldNet-t.ccDue, nis=612.36*(+S.sp||0);
   const zk=nis>0&&net>=nis?net*0.025:0;
@@ -368,24 +368,24 @@ function webPanel(){
   return `<div style='background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:8px;width:min(300px,92vw);max-height:70vh;overflow:auto'>${W.map(([u,n,i])=>`<a href='${u}' target='_blank' rel='noopener' style='display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;color:var(--tx);text-decoration:none'><span style='font-size:20px;width:30px;text-align:center'>${i}</span><span style='font-size:14px;font-weight:600'>${n}</span></a>`).join('')}</div>`;
 }
 function flowCard(){
-  const t=totals();
-  const monthIncome=L('income').filter(thisM);
-  const incAED=monthIncome.filter(x=>x.cur==='AED').reduce((s,x)=>s+(+x.amt||0),0);
-  const incBDT=monthIncome.filter(x=>x.cur!=='AED').reduce((s,x)=>s+(+x.amt||0),0);
-  const loanGivenM=L('loanGiven').filter(thisM).reduce((s,x)=>s+toB(x.amt,x.cur),0);
-  const loanRepayM=L('loanTaken').filter(x=>String(x.repaidOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
-  const loanBackM=L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const t=totals(),monthIncome=L('income').filter(thisM);
+  const incAED=monthIncome.filter(x=>x.cur==='AED').reduce((s,x)=>s+(+x.amt||0),0),incBDT=monthIncome.filter(x=>x.cur!=='AED').reduce((s,x)=>s+(+x.amt||0),0);
+  const loanGivenM=L('loanGiven').filter(thisM).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+  const loanRepayM=L('loanTaken').filter(x=>String(x.repaidOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+  const loanBackM=L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+  const netFlow=t.sav+loanBackM-loanGivenM-loanRepayM;
   const items=[
-    [T('আয় (BDT মোট)','Income (BDT total)'),t.inc,'#059669',`${money(incAED,'AED')} + ${money(incBDT)}${loanBackM?` + ${money(loanBackM)} ${T('হাওলাত ফেরত','loan returned')}`:''}`],
+    [T('আয়','Income'),t.inc,'#059669',`${money(incAED,'AED')} + ${money(incBDT)}`],
     [T('খরচ','Expenses'),t.exp,'#e11d48'],
     [T('পরিবার','Family'),t.fam,'#d97706'],
     [T('মসজিদ','Mosque'),t.mos,'#0f766e'],
     [T('লোন দিয়েছি','Loan given'),loanGivenM,'#7c3aed'],
     [T('লোন পরিশোধ','Loan repayment'),loanRepayM,'#db2777'],
-    [T('সঞ্চয়','Savings'),Math.max(t.sav,0),'#c9a227']
+    [T('ঋণের মূল টাকা ফেরত','Loan principal recovered'),loanBackM,'#0891b2'],
+    [T('ঋণসহ নিট ক্যাশ ফ্লো','Net cash flow incl. loans'),netFlow,'#c9a227']
   ];
-  const mx=Math.max(...items.map(i=>i[1]),1);
-  return `<div class='card'><h3>${T('এই মাসের প্রবাহ',"This month's flow")}</h3>${items.map(([l,v,c,sub])=>`<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px'><span>${l}${sub?`<div class='k'>${sub}</div>`:''}</span><b>${money(v)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${(v/mx*100).toFixed(1)}%;background:${c};border-radius:99px;transition:width .6s'></div></div></div>`).join('')}</div>`;
+  const mx=Math.max(...items.map(i=>Math.abs(i[1])),1);
+  return `<div class='card'><h3>${T('এই মাসের প্রবাহ',"This month's flow")}</h3>${items.map(([l,v,c,sub])=>`<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px'><span>${l}${sub?`<div class='k'>${sub}</div>`:''}</span><b class='${v<0?'neg':'pos'}'>${money(v)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${(Math.abs(v)/mx*100).toFixed(1)}%;background:${c};border-radius:99px;transition:width .6s'></div></div></div>`).join('')}<div class='k'>${T('ঋণের মূল টাকা আয় হিসেবে গণনা করা হয়নি।','Loan principal is shown separately, not counted as income.')}</div></div>`;
 }
 function printHead(){
   const name=(tabs().find(x=>x[0]===tab)||[])[1]||'';
@@ -468,7 +468,7 @@ function trashTab(){
 }
 function trendChart(){
   const months=[];for(let i=5;i>=0;i--)months.push(monthStr(nowIdx()-i));
-  const sumM=(k,m)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(m)).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const sumM=(k,m)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(m)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const data=months.map(m=>({m,inc:sumM('income',m),exp:sumM('daily',m)+sumM('family',m)+sumM('mosque',m)}));
   const mx=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp)));
   const W=600,H=220,pd=30,bw=(W-pd*2)/months.length;
