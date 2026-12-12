@@ -471,9 +471,15 @@ function payrollTab(){
   const mNames=en()?PL_MONTHS_EN:PL_MONTHS_BN;
   const monthOpts=mNames.map((n,i)=>`<option value="${i}" ${i===m0?'selected':''}>${n}</option>`).join('');
   const svc=plService(P.doj||'',today());
-  const f=(l,inner)=>`<div><div class='k'>${l}</div>${inner}</div>`;
+  const f=(l,inner)=>`<div class='pl-field'><div class='k'>${l}</div>${inner}</div>`;
   const num=(id,l,v,extra='')=>f(l,`<input id="${id}" type="number" step="any" value="${v}" ${extra}>`);
-  return `
+  return `<style>
+.pl-wrap .pl-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pl-wrap .pl-field>.k{font-weight:600;color:var(--tx);font-size:12.5px;margin:0}
+.pl-wrap input,.pl-wrap select{width:100%;flex:none;display:block;margin:0;height:42px;padding:8px 10px;min-width:0}
+.pl-wrap .grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:start;gap:12px}
+</style>
+<div class='pl-wrap'>
   <div class='card'><h3>${T('প্রোফাইল ও বেতনের তথ্য','Profile & salary info')}</h3>
     <div class='grid'>
       ${f(T('নাম','Name'),`<input type="text" value="${P.name||''}" onchange="plSet('name',this.value)">`)}
@@ -520,7 +526,8 @@ function payrollTab(){
       <button class='g' onclick='window.print()'>${T('প্রিন্ট','Print')}</button>
     </div>
     <div id='plSettleOut' style='margin-top:12px'></div>
-  </div>`;
+  </div>
+</div>`;
 }
 function cashTab(){
   const uaeBDT=aedToBDT(accBal('uae')), bdBDT=accBal('bd');
