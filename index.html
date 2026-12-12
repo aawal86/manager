@@ -152,7 +152,7 @@ function renderList(k){
   const vis=sc.f.filter(f=>f[1]!=='hid');
   const ths=vis.map(f=>`<th>${T(f[2],f[3])}</th>`).join('')+(sc.x?`<th>${T('বিশ্লেষণ','Analysis')}</th>`:'')+'<th></th>';
   const rows=L(k).slice().reverse().map(x=>{
-    const cells=vis.map(([n,ty])=>{let v=x[n];if(ty==='num')v=money(v,x.cur||(k==='uae'?'AED':'BDT'));else if(ty==='sel')v=ol(v);if(k==='split'&&n==='item')return `<td><input type="text" value="${v||''}" data-edit="${k}|${x.id}|${n}" style="flex:none;width:140px;padding:4px 6px"></td>`;if((k==='cc'||k==='split')&&(ty==='date'||ty==='month'))return `<td><input type="${ty}" value="${v||''}" data-edit="${k}|${x.id}|${n}" style="flex:none;width:auto;padding:4px 6px"></td>`;return `<td>${v??''}</td>`}).join('');
+    const cells=vis.map(([n,ty])=>{if(k==='gold'&&n==='rate')return `<td><input type="number" step="any" value="${x.rate||0}" data-edit="gold|${x.id}|rate" style="flex:none;width:110px;padding:4px 6px"></td>`;let v=x[n];if(ty==='num')v=money(v,x.cur||(k==='uae'?'AED':'BDT'));else if(ty==='sel')v=ol(v);if(k==='split'&&n==='item')return `<td><input type="text" value="${v||''}" data-edit="${k}|${x.id}|${n}" style="flex:none;width:140px;padding:4px 6px"></td>`;if((k==='cc'||k==='split')&&(ty==='date'||ty==='month'))return `<td><input type="${ty}" value="${v||''}" data-edit="${k}|${x.id}|${n}" style="flex:none;width:auto;padding:4px 6px"></td>`;return `<td>${v??''}</td>`}).join('');
     const extra=sc.x?`<td>${sc.x(x)}</td>`:'';
     const tog=k==='cc'?`<button class="g" data-tog="${x.id}">✓/↺</button> `:'';
     return `<tr>${cells}${extra}<td class="r">${tog}<button class="g" data-del="${k}:${x.id}">×</button></td></tr>`;
@@ -428,7 +428,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.sched!==undefined){if(!t.value)return;S.schedStart=monthStr(mIdx(t.value)-(+t.dataset.sched));save();render();return}
-  if(t.dataset.edit){const[k,id,f]=t.dataset.edit.split('|');const row=L(k).find(x=>x.id===id);if(row){row[f]=t.value;save();render()}return}
+  if(t.dataset.edit){const[k,id,f]=t.dataset.edit.split('|');const row=L(k).find(x=>x.id===id);if(row){row[f]=t.type==='number'?(+t.value||0):t.value;save();render()}return}
   if(t.id==='qa'&&t.value){tab=t.value;render();window.scrollTo(0,0);return}
   if(t.dataset.set){S[t.dataset.set]=+t.value||0;save();render();return}
   if(t.dataset.mem){S.members=t.value.split(',').map(s=>s.trim()).filter(Boolean);save();render();return}
