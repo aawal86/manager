@@ -59,7 +59,6 @@ input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3p
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button class="g" id="lang"></button>
     <button class="g" id="thm">🌓</button>
-    <button class="g" id="sync"></button>
     <button class="g" id="exp"></button>
     <button class="g" id="imp"></button>
     <button class="g" id="web"></button>
@@ -103,7 +102,6 @@ const SC=()=>({
  cfa:{t:'CFA সমিতি',f:[['date','date','তারিখ','Date'],['type','sel','ধরন','Type','মাসিক চাঁদা|এককালীন জমা'],['amt','num','টাকা (BDT)','Amount (BDT)']]},
  income:{t:T('মাসিক আয়','Monthly Income'),f:[['month','month','মাস','Month'],['src','sel','উৎস','Source','বেতন|প্রফিট|টিপস|হাদিয়া'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','আয়','Income']]}
 });
-const SYNC_KEYS=['inv','uae','bd','cc','split','budget','daily','family','mosque','income','gold','cash','loanGiven','loanTaken','cfa'];
 
 let tab='dash', cv={a:1000,d:'AED'};
 const save=()=>localStorage.setItem('afm',JSON.stringify(S));
@@ -228,8 +226,7 @@ function dash(){
     </div>
   </div>
 
-  <div class="card"><h3>${T('মাসিক আয়','Monthly Income')}</h3>${renderList('income')}</div>
-  <div class="k">${T('শেষ সিঙ্ক','Last sync')}: ${S.lastSync||T('কখনো না','Never')}</div>`;
+  <div class="card"><h3>${T('মাসিক আয়','Monthly Income')}</h3>${renderList('income')}</div>`;
 }
 
 function conv(){
@@ -394,7 +391,6 @@ function render(){
 function applyStatic(){
   document.getElementById('ttl').textContent=T('আবদুল আওয়াল · অর্থ','Abdul Awal · Finance');
   document.getElementById('lang').textContent=en()?'বাংলা':'English';
-  document.getElementById('sync').textContent=T('শিট সিঙ্ক','Sheets Sync');
   document.getElementById('exp').textContent=T('এক্সপোর্ট','Export');
   document.getElementById('imp').textContent=T('ইম্পোর্ট','Import');
   document.getElementById('web').textContent=T('ওয়েবসাইট','Website');
@@ -406,12 +402,11 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
   if(t.dataset.schedReset){delete S.schedStart;save();render();return}
   if(t.dataset.del){const[k,i]=t.dataset.del.split(':');S[k]=L(k).filter(x=>x.id!==i);save();render();return}
-  if(t.dataset.tog){const row=L('cc').find(x=>x.id===t.dataset.tog);if(row)row.paid=row.paid===DONE?'বাকি':DONE;save();render();return}
+  if(t.dataset.tog){const row=L('cc').find(x=>x.id===t.dataset.tog);if(row){row.paid=row.paid===DONE?'বাকি':DONE;}save();render();return}
   if(t.id==='lang'){S.lang=en()?'bn':'en';save();render();return}
   if(t.id==='thm'){const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=cur==='dark'?'light':'dark';return}
   if(t.id==='exp'){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finance-backup-'+today()+'.json';a.click();return}
   if(t.id==='imp'){document.getElementById('file').click();return}
-  if(t.id==='sync'){syncSheets();return}
   if(t.id==='prn'){window.print();return}
   if(t.id==='web'){const p=document.getElementById('wp');if(p.style.display==='block'){p.style.display='none';return}p.innerHTML=webPanel();p.style.display='block';return}
 });
@@ -440,19 +435,6 @@ document.getElementById('file').addEventListener('change',async e=>{
   try{S=JSON.parse(await f.text());if(!S.rate)S.rate=33.5;if(!S.lang)S.lang='bn';save();render();alert(T('ব্যাকআপ রিস্টোর হয়েছে','Backup restored'))}
   catch(err){alert(T('ফাইলটি সঠিক নয়','Invalid file'))}
 });
-
-async function syncSheets(){
-  const u=S.sheetUrl||prompt(T('Apps Script ওয়েব অ্যাপ URL দিন:','Enter Apps Script Web App URL:'));
-  if(!u)return;
-  S.sheetUrl=u;
-  const data={};SYNC_KEYS.forEach(k=>data[k]=L(k));
-  try{
-    await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({data})});
-    S.lastSync=new Date().toLocaleString('en-GB');save();
-    alert(T('Sync পাঠানো হয়েছে। গুগল শিটে চেক করুন।','Sync sent. Check your Google Sheet.'));
-  }catch(err){alert(T('Sync ব্যর্থ। ডেটা ব্রাউজারে সুরক্ষিত আছে।','Sync failed. Your data is safe in the browser.'))}
-  render();
-}
 
 render();
 </script>
