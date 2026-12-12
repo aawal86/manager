@@ -62,8 +62,9 @@ input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3p
     <button class="g" id="exp"></button>
     <button class="g" id="imp"></button>
     <button class="g" id="web"></button>
-    <select id="qa" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 8px;font-size:13px;max-width:170px"></select>
+    <select id="qa" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 6px;font-size:12px;max-width:120px;flex:none"></select>
     <button class="g" id="prn"></button>
+    <button class="g" id="save"></button>
   </div>
 </header>
 <nav id="nav"></nav>
@@ -86,7 +87,7 @@ const SC=()=>({
    x:r=>{const pl=(+r.val||0)-(+r.cost||0);return `<span class="${pl>=0?'pos':'neg'}">${pl>=0?'+':''}${money(pl,r.cur)}</span>`}},
  uae:{t:T('ইউএই ব্যাংক (AED)','UAE Bank (AED)'),f:[['name','text','ব্যাংক/অ্যাকাউন্ট','Bank/Account'],['cur','hid','','','AED'],['amt','num','ব্যালেন্স (AED)','Balance (AED)']]},
  bd:{t:T('বিডি ব্যাংক (BDT)','BD Bank (BDT)'),f:[['name','text','ব্যাংক/অ্যাকাউন্ট','Bank/Account'],['cur','hid','','','BDT'],['kind','sel','ধরন','Type','ব্যবহারযোগ্য|হোল্ডকৃত'],['amt','num','ব্যালেন্স (BDT)','Balance (BDT)']]},
- cc:{t:T('ক্রেডিট কার্ড','Credit Card'),f:[['name','text','কার্ড','Card'],['cur','sel','মুদ্রা','Currency','AED|BDT'],['amt','num','বিল/বাকি','Bill/Due'],['date','date','ডিউ তারিখ','Due date'],['paid','sel','স্ট্যাটাস','Status',`বাকি|${DONE}`]]},
+ cc:{t:T('ক্রেডিট কার্ড','Credit Card'),f:[['name','text','কার্ড','Card'],['cur','sel','মুদ্রা','Currency','AED|BDT'],['amt','num','বিল/বাকি','Bill/Due'],['date','month','বিলের মাস','Bill month'],['paid','sel','স্ট্যাটাস','Status',`বাকি|${DONE}`]]},
  split:{t:T('কিস্তিতে কেনাকাটা','Installment purchases'),f:[['item','text','জিনিসের নাম','Item'],['cur','sel','মুদ্রা','Currency','AED|BDT'],['amt','num','মোট দাম','Total price'],['months','num','কত মাসে (কিস্তি)','Months'],['start','date','শুরুর তারিখ','Start date']],
    x:r=>purchaseInfo(r).text},
  budget:{t:T('মাসিক বাজেট','Monthly Budget'),f:[['month','month','বাজেট মাস - বছর','Budget month'],['name','text','বাজেটের নাম','Budget name'],['amt','num','বাজেট অ্যামাউন্ট (BDT)','Budget amount (BDT)']],
@@ -135,6 +136,7 @@ function instNowBDT(){
 }
 
 const toA=(a,c)=>c==='AED'?(+a||0):(+a||0)/S.rate;
+const dueDate=x=>x.date?`${String(x.date).slice(0,7)}-11`:'';
 const ccDueA=()=>L('cc').filter(x=>x.paid!==DONE).reduce((s,x)=>s+toA(x.amt,x.cur),0);
 const instNowAED=()=>{const n=nowIdx();return L('split').filter(r=>r.start&&+r.months>0&&n>=mIdx(r.start)&&n<mIdx(r.start)+(+r.months)).reduce((s,r)=>s+toA((+r.amt||0)/(+r.months),r.cur),0)};
 
@@ -169,8 +171,8 @@ function dash(){
   const lg=sumOf(L('loanGiven'),x=>toB(x.amt,x.cur)), lt=sumOf(L('loanTaken'),x=>toB(x.amt,x.cur));
   const cfa=sumOf(L('cfa'),x=>+x.amt||0);
   const net=t.inv+t.cashVal+t.goldNet-t.ccDue, nis=612.36*(+S.sp||0), zk=nis>0&&net>=nis?net*0.025:0;
-  const up=L('cc').filter(x=>x.paid!==DONE).sort((a,b)=>(a.date||'')>(b.date||'')?1:-1).slice(0,5)
-    .map(x=>`<div class="line"><span>${x.date||'—'} · ${x.name||''}</span><span>${money(x.amt,x.cur)}</span></div>`).join('')||`<div class="k">${T('কোনো বাকি নেই','No dues')}</div>`;
+  const up=L('cc').filter(x=>x.paid!==DONE).sort((a,b)=>(dueDate(a)||'')>(dueDate(b)||'')?1:-1).slice(0,5)
+    .map(x=>`<div class="line"><span>${dueDate(x)||'—'} · ${x.name||''}</span><span>${money(x.amt,x.cur)}</span></div>`).join('')||`<div class="k">${T('কোনো বাকি নেই','No dues')}</div>`;
   return `
   <div class="card hero">
     <div class="k">${T('মোট সম্পদ','Total Assets')}</div>
@@ -359,7 +361,7 @@ function tabDash(){
   switch(tab){
     case 'inv': {const pl=t.inv-t.invCost;return grid(tile(T('মোট বিনিয়োগ','Total investment'),money(t.inv))+tile(T('মোট ক্রয়মূল্য','Total cost'),money(t.invCost))+tile(T('লাভ-ক্ষতি','P&L'),`${pl>=0?'+':''}${money(pl)}`)+tile(T('এন্ট্রি সংখ্যা','Entries'),L('inv').length))}
     case 'uae': {const a=L('uae'),tot=sum(a,x=>+x.amt||0);return grid(tile(T('মোট (AED)','Total (AED)'),money(tot,'AED'))+tile(T('অ্যাকাউন্ট সংখ্যা','Accounts'),a.length))}
-    case 'cc': {const c=L('cc').filter(x=>x.paid!==DONE);const due=sum(c,x=>toA(x.amt,x.cur));const next=c.map(x=>x.date).filter(Boolean).sort()[0];return grid(tile(T('মোট বাকি (AED)','Total due (AED)'),money(due,'AED'))+tile(T('বাকি বিল','Pending bills'),c.length)+tile(T('পরবর্তী ডিউ','Next due'),next||'—'))}
+    case 'cc': {const c=L('cc').filter(x=>x.paid!==DONE);const due=sum(c,x=>toA(x.amt,x.cur));const next=c.map(dueDate).filter(Boolean).sort()[0];return grid(tile(T('মোট বাকি (AED)','Total due (AED)'),money(due,'AED'))+tile(T('বাকি বিল','Pending bills'),c.length)+tile(T('পরবর্তী ডিউ','Next due'),next||'—'))}
     case 'daily': {const d=L('daily').filter(thisM);const tot=sum(d,x=>toB(x.amt,x.cur));const days=new Date().getDate();return grid(tile(T('এই মাসের খরচ','This month spending'),money(tot))+tile(T('লেনদেন সংখ্যা','Transactions'),d.length)+tile(T('দিনপ্রতি গড়','Daily average'),money(tot/Math.max(1,days))))}
     case 'family': {const f=L('family').filter(thisM);const tot=sum(f,x=>toB(x.amt,x.cur));const by=n=>sum(f.filter(x=>x.member===n),x=>toB(x.amt,x.cur));return grid(tile(T('এই মাসের মোট','This month total'),money(tot))+tile(ol('মারিয়া'),money(by('মারিয়া')))+tile(ol('মা'),money(by('মা')))+tile(ol('অন্যান্য'),money(by('অন্যান্য'))))}
     case 'mosque': {const m=L('mosque'),yr=ym().slice(0,4);return grid(tile(T('এই মাস','This month'),money(t.mos))+tile(T('এই বছর','This year'),money(sum(m.filter(x=>String(x.month||'').startsWith(yr)),x=>+x.amt||0)))+tile(T('মোট পরিশোধ','Total paid'),money(sum(m,x=>+x.amt||0))))}
@@ -391,6 +393,7 @@ function render(){
 function applyStatic(){
   document.getElementById('ttl').textContent=T('আবদুল আওয়াল · অর্থ','Abdul Awal · Finance');
   document.getElementById('lang').textContent=en()?'বাংলা':'English';
+  document.getElementById('save').textContent=T('সেভ চেঞ্জ','Save changes');
   document.getElementById('exp').textContent=T('এক্সপোর্ট','Export');
   document.getElementById('imp').textContent=T('ইম্পোর্ট','Import');
   document.getElementById('web').textContent=T('ওয়েবসাইট','Website');
@@ -403,6 +406,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.schedReset){delete S.schedStart;save();render();return}
   if(t.dataset.del){const[k,i]=t.dataset.del.split(':');S[k]=L(k).filter(x=>x.id!==i);save();render();return}
   if(t.dataset.tog){const row=L('cc').find(x=>x.id===t.dataset.tog);if(row){row.paid=row.paid===DONE?'বাকি':DONE;}save();render();return}
+  if(t.id==='save'){save();t.textContent=T('✓ সেভ হয়েছে','✓ Saved');setTimeout(applyStatic,1500);return}
   if(t.id==='lang'){S.lang=en()?'bn':'en';save();render();return}
   if(t.id==='thm'){const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=cur==='dark'?'light':'dark';return}
   if(t.id==='exp'){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finance-backup-'+today()+'.json';a.click();return}
