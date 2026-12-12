@@ -2,6 +2,11 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%230f766e%27/%3E%3Ctext%20x%3D%2750%27%20y%3D%2768%27%20font-size%3D%2754%27%20text-anchor%3D%27middle%27%20fill%3D%27%23c9a227%27%20font-family%3D%27serif%27%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%20%22Abdul%20Awal%20Finance%22%2C%20%22short_name%22%3A%20%22Finance%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22background_color%22%3A%20%22%23f3f6f4%22%2C%20%22theme_color%22%3A%20%22%230f766e%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%2C%253Csvg%2520xmlns%253D%2527http%253A//www.w3.org/2000/svg%2527%2520viewBox%253D%25270%25200%2520100%2520100%2527%253E%253Crect%2520width%253D%2527100%2527%2520height%253D%2527100%2527%2520rx%253D%252722%2527%2520fill%253D%2527%25230f766e%2527/%253E%253Ctext%2520x%253D%252750%2527%2520y%253D%252768%2527%2520font-size%253D%252754%2527%2520text-anchor%253D%2527middle%2527%2520fill%253D%2527%2523c9a227%2527%2520font-family%253D%2527serif%2527%253E%25E0%25A7%25B3%253C/text%253E%253C/svg%253E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%7D%5D%7D">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +20,7 @@
 *{box-sizing:border-box}
 html[lang=en] body{font-family:"Times New Roman",Times,serif;font-size:11px}
 html[lang=bn] body{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;font-size:12px}
+@media (max-width:480px){html[lang=bn] body{font-size:13.5px}}
 button,input,select,table{font-family:inherit}
 body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,rgba(15,118,110,.14),transparent),radial-gradient(900px 500px at 110% 0,rgba(201,162,39,.12),transparent),var(--bg);background-attachment:fixed;color:var(--tx);padding-bottom:env(safe-area-inset-bottom,0px)}
 header{position:sticky;top:0;background:linear-gradient(135deg,#064e3b,#0f766e);color:#fff;box-shadow:0 6px 24px rgba(6,78,59,.35);padding:12px 16px;border-bottom:2px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;z-index:5}
@@ -81,7 +87,7 @@ const T=(b,e)=>en()?e:b;
 const DONE='পরিশোধিত';
 const OPT={'সুজন':'SUJON','বাকি':'Due',[DONE]:'Paid','ব্যবহারযোগ্য':'Usable','হোল্ডকৃত':'Held','মারিয়া':'Maria','মা':'Mother','অন্যান্য':'Other','সাংসারিক খরচ':'Household','বাসা ভাড়া':'House rent','টিউশন ফি':'Tuition fee','কারেন্ট বিল':'Electricity bill','মাদ্রাসার বেতন':'Madrasa salary','ফি':'Fee','ইউটিলিটি বিল':'Utility bill','পোশাক':'Clothing','চিকিৎসা':'Medical','ওয়াইফাই বিল':'Wi-Fi bill','ময়লার বিল':'Waste bill','বেতন':'Salary','প্রফিট':'Profit','টিপস':'Tips','হাদিয়া':'Gift','মাসিক চাঁদা':'Monthly contribution','এককালীন জমা':'One-time deposit','বিকাশ':'bKash','নগদ':'Nagad','ব্যাংক':'Bank','ক্যাশ':'Cash'};
 const ol=o=>(en()&&OPT[o])||o;
-const tabs=()=>[['dash',T('ড্যাশবোর্ড','Dashboard')],['conv',T('মুদ্রা রূপান্তর','Currency')],['inv',T('বিনিয়োগ','Investment')],['cfa','CFA সমিতি'],['uae',T('ইউএই ব্যাংক','UAE Bank')],['bd',T('বিডি ব্যাংক','BD Bank')],['cc',T('ক্রেডিট কার্ড','Credit Card')],['split',T('স্প্লিট পেমেন্ট','Split Payment')],['gold',T('স্বর্ণ সম্পদ','Gold Asset')],['cash',T('নগদ সম্পদ','Cash Asset')],['zakat',T('যাকাত','Zakat')],['budget',T('মাসিক বাজেট','Monthly Budget')],['daily',T('দৈনিক খরচ','Daily Expenses')],['family',T('পারিবারিক খরচ','Family Expenses')],['mosque',T('মসজিদ চাঁদা','Mosque Chanda')],['loanGiven',T('ধার দেওয়া','Loan Given')],['loanTaken',T('ধার নেওয়া','Loan Taken')]];
+const tabs=()=>[['dash',T('ড্যাশবোর্ড','Dashboard')],['conv',T('মুদ্রা রূপান্তর','Currency')],['inv',T('বিনিয়োগ','Investment')],['cfa','CFA সমিতি'],['uae',T('ইউএই ব্যাংক','UAE Bank')],['bd',T('বিডি ব্যাংক','BD Bank')],['cc',T('ক্রেডিট কার্ড','Credit Card')],['split',T('স্প্লিট পেমেন্ট','Split Payment')],['gold',T('স্বর্ণ সম্পদ','Gold Asset')],['cash',T('নগদ সম্পদ','Cash Asset')],['zakat',T('যাকাত','Zakat')],['budget',T('মাসিক বাজেট','Monthly Budget')],['daily',T('দৈনিক খরচ','Daily Expenses')],['family',T('পারিবারিক খরচ','Family Expenses')],['mosque',T('মসজিদ চাঁদা','Mosque Chanda')],['loanGiven',T('ধার দেওয়া','Loan Given')],['loanTaken',T('ধার নেওয়া','Loan Taken')],['report',T('মাসিক রিপোর্ট','Monthly report')],['trash',T('রিসাইকেল বিন','Recycle bin')]];
 const SC=()=>({
  inv:{t:T('বিনিয়োগ','Investment'),f:[['name','text','নাম','Name'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['cost','num','ক্রয়মূল্য','Cost'],['val','num','বর্তমান মূল্য','Current value']],
    x:r=>{const pl=(+r.val||0)-(+r.cost||0);return `<span class="${pl>=0?'pos':'neg'}">${pl>=0?'+':''}${money(pl,r.cur)}</span>`}},
@@ -93,7 +99,7 @@ const SC=()=>({
  budget:{t:T('মাসিক বাজেট','Monthly Budget'),f:[['month','month','বাজেট মাস - বছর','Budget month'],['name','text','বাজেটের নাম','Budget name'],['amt','num','বাজেট অ্যামাউন্ট (BDT)','Budget amount (BDT)']],
    x:r=>{const sp=[...L('daily'),...L('family')].filter(e=>(e.cat||e.desc||'').trim().toLowerCase()===(r.name||'').trim().toLowerCase()&&String(e.month||e.date||'').startsWith(r.month||ym())).reduce((s,e)=>s+toB(e.amt,e.cur),0);const left=(+r.amt||0)-sp;return `${T('খরচ','Spent')} ${money(sp)} · ${T('বাকি','Left')} <span class="${left>=0?'pos':'neg'}">${money(left)}</span>`}},
  daily:{t:T('দৈনিক খরচ','Daily Expenses'),f:[['date','date','তারিখ','Date'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['amt','num','পরিমাণ','Amount'],['desc','text','বিবরণ','Description']]},
- family:{t:T('পারিবারিক খরচ','Family Expenses'),f:[['date','date','তারিখ','Date'],['member','sel','কাকে দিলাম','Given to','মারিয়া|মা|অন্যান্য'],['cat','sel','কি কারণে দিলাম','Reason','সাংসারিক খরচ|বাসা ভাড়া|টিউশন ফি|কারেন্ট বিল|মাদ্রাসার বেতন|ফি|ইউটিলিটি বিল|পোশাক|চিকিৎসা|ওয়াইফাই বিল|ময়লার বিল'],['amt','num','টাকা (BDT)','Amount (BDT)'],['note','text','নোট (অন্যান্য হলে নাম লিখুন)','Note (write name if Other)']]},
+ family:{t:T('পারিবারিক খরচ','Family Expenses'),f:[['date','date','তারিখ','Date'],['member','sel','কাকে দিলাম','Given to','মারিয়া|মা|অন্যান্য'],['cat','sel','কি কারণে দিলাম','Reason',CAT_BASE.concat(S.cats||[]).join('|')],['amt','num','টাকা (BDT)','Amount (BDT)'],['note','text','নোট (অন্যান্য হলে নাম লিখুন)','Note (write name if Other)']]},
  mosque:{t:T('মসজিদ চাঁদা','Mosque Chanda'),f:[['date','date','পরিশোধের তারিখ','Payment date'],['month','month','পরিশোধিত মাসের নাম','Month paid for'],['amt','num','অ্যামাউন্ট (BDT)','Amount (BDT)'],['method','sel','পরিশোধিত মাধ্যম','Method','বিকাশ|নগদ|ব্যাংক|ক্যাশ'],['collector','text','কালেক্টরের নাম','Collector name']]},
  gold:{t:T('স্বর্ণ সম্পদ','Gold Asset'),f:[['name','text','নাম (গহনা/কয়েন)','Name (jewelry/coin)'],['karat','sel','ক্যারেট','Karat','২৪K|২২K|২১K|১৮K'],['weight','gram','ওজন (গ্রাম)','Weight (gram)'],['rate','num','আজকের রেট/গ্রাম (BDT)',"Today's rate/gram (BDT)"]],
    x:r=>{const v=(+r.weight||0)*(+r.rate||0);return `${T('মূল্য','Value')} ${money(v)} · ${T('১৫% বাদে','after 15%')} ${money(v*0.85)}`}},
@@ -159,9 +165,46 @@ function renderList(k){
     return `<tr>${cells}${extra}<td class="r">${tog}<button class="g" data-del="${k}:${x.id}">×</button></td></tr>`;
   }).join('');
   return `<form data-k="${k}">${ins}<button class="p" type="submit">${T('+ যোগ করুন','+ Add')}</button></form>
-  <div class="wrap"><table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  <input type="search" data-filter="1" placeholder="${T('খুঁজুন (বিবরণ, তারিখ, মুদ্রা)...','Search (description, date, currency)...')}" style="width:100%;margin-bottom:8px"><div class="wrap"><table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+const CAT_BASE=['সাংসারিক খরচ','বাসা ভাড়া','টিউশন ফি','কারেন্ট বিল','মাদ্রাসার বেতন','ফি','ইউটিলিটি বিল','পোশাক','চিকিৎসা','ওয়াইফাই বিল','ময়লার বিল'];
+function upcomingDues(){
+  const t0=today(); const end=new Date(); end.setDate(end.getDate()+7); const endS=end.toLocaleDateString('sv-SE');
+  const cc=L('cc').filter(x=>x.paid!==DONE).map(x=>({d:dueDate(x),label:x.name||'',amt:x.amt,cur:x.cur,kind:T('ক্রেডিট কার্ড','Credit card')})).filter(x=>x.d&&x.d>=t0&&x.d<=endS);
+  const sp=[]; L('split').forEach(r=>dueList(r).forEach(x=>{if(!isPaidDue(r,x.key)&&x.date>=t0&&x.date<=endS)sp.push({d:x.date,label:r.item||'',amt:x.amt,cur:r.cur,kind:T('কিস্তি','Installment')})}));
+  return [...cc,...sp].sort((a,b)=>a.d.localeCompare(b.d));
+}
+function topBanners(){
+  let out='';
+  const days=S.lastExport?Math.floor((new Date(today())-new Date(S.lastExport))/864e5):999;
+  if(days>=7)out+=`<div class='card'><div class='k'>${T('সর্বশেষ ব্যাকআপ: ','Last backup: ')}${S.lastExport||T('কখনো না','never')}. ${T('সপ্তাহে একবার এক্সপোর্ট করুন।','Export once a week.')}</div><button class='g' data-export-now='1' style='margin-top:8px'>${T('এখনই এক্সপোর্ট','Export now')}</button></div>`;
+  const dues=upcomingDues();
+  if(dues.length)out+=`<div class='card'><h3>${T('আসন্ন ডিউ (৭ দিন)','Due in next 7 days')}</h3>${dues.map(x=>`<div class='line'><span>${x.d} · ${x.kind} · ${x.label}</span><span>${money(x.amt,x.cur||'BDT')}</span></div>`).join('')}</div>`;
+  return out;
+}
+function momCard(){
+  const [y,mo]=ym().split('-').map(Number); const pm=mo===1?`${y-1}-12`:`${y}-${pad(mo-1)}`;
+  const tot=(p,k)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(p)).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const defs=[['income',T('আয়','Income')],['daily',T('খরচ','Expenses')],['family',T('পরিবার','Family')],['mosque',T('মসজিদ','Mosque')]];
+  const rows=defs.map(([k,l])=>{const c=tot(ym(),k),p=tot(pm,k),d=c-p,up=d>=0;return `<div class='line'><span>${l}<div class='k'>${T('আগের মাস','Last month')}: ${money(p)}</div></span><span class='r'><b>${money(c)}</b> <span class='${(k==='income')===up?'pos':'neg'}'>${up?'▲':'▼'} ${money(Math.abs(d))}</span></span></div>`}).join('');
+  return `<div class='card'><h3>${T('আগের মাসের তুলনা','Compared with last month')}</h3>${rows}</div>`;
+}
+function securityCard(){
+  return `<div class='card'><h3>${T('নিরাপত্তা (পিন লক)','Security (PIN lock)')}</h3><div class='k'>${T('এটি শুধু এই ব্রাউজারে স্ক্রিন লক করে। ডেটা ব্রাউজারেই থাকে, তাই এটি শক্তিশালী এনক্রিপশন নয়।','This only locks the screen in this browser. Data stays in the browser, so this is not strong encryption.')}</div><button class='g' data-pin-set='1' style='margin-top:10px'>${S.pin?T('পিন পরিবর্তন/বন্ধ','Change / remove PIN'):T('পিন সেট করুন','Set PIN')}</button></div>`;
+}
+function budgetProgress(){
+  const m=ym(); const bs=L('budget').filter(b=>b.month===m);
+  if(!bs.length)return `<div class='card'><h3>${T('এই মাসের বাজেট বনাম খরচ','This month budget vs spending')}</h3><div class='k'>${T('এই মাসে কোনো বাজেট নেই','No budget this month')}</div></div>`;
+  const rows=bs.map(b=>{const sp=[...L('daily'),...L('family')].filter(e=>(e.cat||e.desc||'').trim().toLowerCase()===(b.name||'').trim().toLowerCase()&&String(e.month||e.date||'').startsWith(m)).reduce((s,e)=>s+toB(e.amt,e.cur),0);const bud=+b.amt||0;const pct=bud>0?Math.min(sp/bud*100,100):0;const over=sp>bud;return `<div style='margin:12px 0'><div style='display:flex;justify-content:space-between;font-size:13px'><span>${b.name}</span><b class='${over?'neg':'pos'}'>${money(sp)} / ${money(bud)}</b></div><div style='height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:6px'><div style='height:100%;width:${pct.toFixed(1)}%;background:${over?'#e11d48':'#0f766e'};border-radius:99px'></div></div></div>`}).join('');
+  return `<div class='card'><h3>${T('এই মাসের বাজেট বনাম খরচ','This month budget vs spending')}</h3>${rows}</div>`;
+}
+function catsCard(){
+  const chips=(S.cats||[]).map(c=>`<span style='display:inline-block;margin:4px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px'>${c} <button class='g' data-cat-del='${c}' style='padding:0 6px'>×</button></span>`).join('')||`<div class='k'>${T('নিজের কোনো ক্যাটাগরি নেই','No custom categories')}</div>`;
+  return `<div class='card'><h3>${T('ক্যাটাগরি ব্যবস্থাপনা','Category management')}</h3><div class='k'>${T('ডিফল্ট: ','Default: ')}${CAT_BASE.map(ol).join(', ')}</div><div style='margin:10px 0'>${chips}</div><form data-catform='1'><input name='cat' placeholder='${T('নতুন ক্যাটাগরি','New category')}'><button class='p' type='submit'>${T('+ যোগ করুন','+ Add')}</button></form></div>`;
+}
+function applyTheme(){const m=S.theme||'system';if(m==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=m}
+let unlocked=!S.pin;
 function dash(){
   const t=totals(), pl=t.inv-t.invCost, instN=instNowAED(), ccA=ccDueA(), m=ym();
   const sumOf=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
@@ -174,7 +217,7 @@ function dash(){
   const net=t.inv+t.cashVal+t.goldNet-t.ccDue, nis=612.36*(+S.sp||0), zk=nis>0&&net>=nis?net*0.025:0;
   const up=L('cc').filter(x=>x.paid!==DONE).sort((a,b)=>(dueDate(a)||'')>(dueDate(b)||'')?1:-1).slice(0,5)
     .map(x=>`<div class="line"><span>${dueDate(x)||'—'} · ${x.name||''}</span><span>${money(x.amt,x.cur)}</span></div>`).join('')||`<div class="k">${T('কোনো বাকি নেই','No dues')}</div>`;
-  return `
+  return `${topBanners()}
   <div class="card hero">
     <div class="k">${T('মোট সম্পদ','Total Assets')}</div>
     <div class="v big">${money(t.assets)}</div>
@@ -229,6 +272,7 @@ function dash(){
     </div>
   </div>
 
+  ${trendChart()}${momCard()}${dataCard()}${securityCard()}
   <div class="card"><h3>${T('মাসিক আয়','Monthly Income')}</h3>${renderList('income')}</div>`;
 }
 
@@ -328,7 +372,7 @@ function bnWords(n){
 function budgetTab(){
   const m={};L('budget').forEach(b=>{const k=b.month||'';if(!k)return;m[k]=(m[k]||0)+(+b.amt||0)});
   const cards=Object.keys(m).sort().reverse().map(k=>{const[y,mo]=k.split('-');const label=new Date(+y,+mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});const n=Math.round(m[k]);return `<div class='line'><span><b>${label}</b>${k===ym()?` <span class='k'>(${T('এই মাস','this month')})</span>`:''}<div class='k'>${en()?'':bnWords(n)+' টাকা'}</div></span><span class='r'><b>${money(n)}</b></span></div>`}).join('');
-  return `<div class='card'><h3>${T('মাসভিত্তিক মোট বাজেট','Total budget by month')}</h3>${cards||`<div class='k'>${T('কোনো বাজেট নেই','No budget')}</div>`}</div><div class='card'><h3>${T('বাজেট যোগ করুন','Add budget')}</h3>${renderList('budget')}</div>`;
+  return `${budgetProgress()}<div class='card'><h3>${T('মাসভিত্তিক মোট বাজেট','Total budget by month')}</h3>${cards||`<div class='k'>${T('কোনো বাজেট নেই','No budget')}</div>`}</div><div class='card'><h3>${T('বাজেট যোগ করুন','Add budget')}</h3>${renderList('budget')}</div>`;
 }
 function bdTab(){
   const usable=L('bd').filter(x=>x.kind!=='হোল্ডকৃত').reduce((s,x)=>s+(+x.amt||0),0);
@@ -452,9 +496,64 @@ function familyTab(){
     <div style='margin-top:10px'><h3>${T('মাসভিত্তিক মোট','Monthly totals')}</h3>${monthRows}</div>
     <div style='margin-top:10px'><h3>${T('এন্ট্রির তালিকা','Entries')}</h3>${entries}</div>
   </div>
+  ${catsCard()}
   <div class='card'><h3>${T('নতুন এন্ট্রি যোগ করুন','Add new entry')}</h3>${renderList('family')}</div>`;
 }
+function trashTab(){
+  const label=k=>{const f=tabs().find(x=>x[0]===k);return f?f[1]:(k==='income'?T('মাসিক আয়','Monthly Income'):k)};
+  const rows=(S.trash||[]).slice().reverse().map(x=>{
+    const r=x.rec;
+    const desc=r.item||r.name||r.desc||r.note||r.member||r.src||r.type||r.month||r.date||'';
+    const amt=r.amt!=null?money(r.amt,r.cur||'BDT'):'';
+    return `<div class='line'><span>${label(x.key)} · ${desc}<div class='k'>${T('মোছা হয়েছে','Deleted')}: ${x.deletedAt}</div></span><span class='r'>${amt} <button class='g' data-restore='${x.tid}'>${T('↩ রিস্টোর','↩ Restore')}</button> <button class='g' data-purge='${x.tid}'>×</button></span></div>`;
+  }).join('')||`<div class='k'>${T('রিসাইকেল বিন খালি','Recycle bin is empty')}</div>`;
+  const hasAny=(S.trash||[]).length>0;
+  return `<div class='card'><h3>${T('রিসাইকেল বিন','Recycle bin')}</h3><div class='k'>${T('মোছা এন্ট্রিগুলো এখানে জমা থাকে। রিস্টোর করলে আগের জায়গায় ফিরে যাবে। × দিলে স্থায়ীভাবে মুছবে।','Deleted entries are kept here. Restore puts them back where they were. × deletes them permanently.')}</div><div style='margin-top:10px'>${rows}</div>${hasAny?`<div style='margin-top:12px;text-align:right'><button class='g' data-empty-trash='1'>${T('বিন খালি করুন','Empty bin')}</button></div>`:''}</div>`;
+}
+function trendChart(){
+  const months=[];for(let i=5;i>=0;i--)months.push(monthStr(nowIdx()-i));
+  const sumM=(k,m)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(m)).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const data=months.map(m=>({m,inc:sumM('income',m),exp:sumM('daily',m)+sumM('family',m)+sumM('mosque',m)}));
+  const mx=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp)));
+  const W=600,H=220,pd=30,bw=(W-pd*2)/months.length;
+  const bars=data.map((d,i)=>{const x=pd+i*bw;const hi=(d.inc/mx)*(H-60),he=(d.exp/mx)*(H-60);return `<rect x="${x+8}" y="${H-30-hi}" width="${bw/2-10}" height="${hi}" fill="#059669" rx="3"/><rect x="${x+bw/2}" y="${H-30-he}" width="${bw/2-10}" height="${he}" fill="#e11d48" rx="3"/><text x="${x+bw/2}" y="${H-10}" font-size="12" text-anchor="middle" fill="currentColor">${mLabel(mIdx(d.m)).slice(0,3)}</text>`}).join('');
+  return `<div class='card'><h3>${T('আয়-ব্যয়ের ট্রেন্ড (শেষ ৬ মাস)','Income vs expenses trend (last 6 months)')}</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;color:var(--mu)">${bars}</svg><div class='k'>🟩 ${T('আয়','Income')} · 🟥 ${T('ব্যয় (খরচ + পরিবার + মসজিদ)','Expenses (daily + family + mosque)')}</div></div>`;
+}
+function dataCard(){return `<div class='card'><h3>${T('ডেটা ব্যাকআপ ও এক্সপোর্ট','Backup & export')}</h3><button class='g' data-export-now='1'>${T('JSON ব্যাকআপ','JSON backup')}</button> <button class='g' data-export-csv='1'>${T('CSV (এক্সেল)','CSV (Excel)')}</button></div>`}
+function exportCSV(){
+  const keys=['inv','uae','bd','cc','split','budget','daily','family','mosque','income','gold','cash','loanGiven','loanTaken','cfa'];
+  const esc=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const lines=[['section','date','description','amount','currency','details'].map(esc).join(',')];
+  const skip=['id','date','month','start','item','name','desc','note','amt','cur'];
+  keys.forEach(k=>L(k).forEach(x=>{
+    const date=x.date||x.month||x.start||'';
+    const desc=x.item||x.name||x.desc||x.note||x.member||x.src||x.type||'';
+    const amt=x.amt??x.val??x.weight??'';
+    const details=Object.entries(x).filter(([kk])=>!skip.includes(kk)).map(([kk,vv])=>`${kk}: ${typeof vv==='object'?JSON.stringify(vv):vv}`).join('; ');
+    lines.push([k,date,desc,amt,x.cur||'',details].map(esc).join(','));
+  }));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-'+today()+'.csv';a.click();
+}
+function reportTab(){
+  const t=totals(), m=ym();
+  const sumM=k=>L(k).filter(x=>String(x.month||x.date||'').startsWith(m)).reduce((s,x)=>s+toB(x.amt,x.cur),0);
+  const line=(l,v)=>`<div class='line'><span>${l}</span><b>${v}</b></div>`;
+  return `<div class='card'><h3>${T('মাসিক রিপোর্ট','Monthly report')} — ${m}</h3>
+    ${line(T('মোট আয় (BDT)','Total income (BDT)'),money(t.inc))}
+    ${line(T('খরচ','Expenses'),money(sumM('daily')))}
+    ${line(T('পরিবার','Family'),money(sumM('family')))}
+    ${line(T('মসজিদ চাঁদা','Mosque chanda'),money(sumM('mosque')))}
+    ${line(T('মাসিক সঞ্চয়','Monthly savings'),money(t.sav))}
+    ${line(T('ক্রেডিট কার্ড বাকি (AED)','Credit card due (AED)'),money(ccDueA(),'AED'))}
+    ${line(T('এই মাসের বাকি কিস্তি (AED)','Unpaid installments this month (AED)'),money(instNowAED(),'AED'))}
+    ${line(T('মোট সম্পদ (BDT)','Total assets (BDT)'),money(t.assets))}
+    <div class='k' style='margin-top:10px'>${T('পিডিএফ হিসেবে সেভ করতে উপরের "রিপোর্ট / PDF" বাটনে ক্লিক করুন।','To save as PDF, click the "Report / PDF" button above.')}</div></div>
+    ${flowCard()}`;
+}
 function render(){
+  applyTheme();
+  if(!unlocked){document.getElementById('nav').innerHTML='';document.getElementById('qa').innerHTML='';document.getElementById('main').innerHTML=`<div class='card' style='max-width:320px;margin:40px auto;text-align:center'><h3>${T('পিন লিখুন','Enter PIN')}</h3><input id='pinIn' type='password' inputmode='numeric' style='width:100%;margin-bottom:10px'><button class='p' data-unlock='1'>${T('খুলুন','Unlock')}</button></div>`;applyStatic();return}
   document.documentElement.lang=en()?'en':'bn';
   const tb=tabs();
   document.getElementById('nav').innerHTML=tb.map(([i,n])=>`<button class="${tab===i?'on':''}" data-tab="${i}">${n}</button>`).join('');
@@ -469,6 +568,8 @@ function render(){
   else if(tab==='inv')h=invTab();
   else if(tab==='mosque')h=mosqueTab();
   else if(tab==='family')h=familyTab();
+  else if(tab==='trash')h=trashTab();
+  else if(tab==='report')h=reportTab();
   else h=`<div class="card"><h3>${SC()[tab].t}</h3>${renderList(tab)}</div>`;
   document.getElementById('qa').innerHTML=`<option value="">☰ ${T('মেনু','Menu')}</option>`+tb.map(([i,n])=>`<option value="${i}">${n}</option>`).join('');
   document.getElementById('qa').value='';
@@ -478,6 +579,7 @@ function render(){
 function applyStatic(){
   document.getElementById('ttl').textContent=T('আবদুল আউয়াল · অর্থ','Abdul Awal · Finance');
   document.getElementById('lang').textContent=en()?'বাংলা':'English';
+  document.getElementById('thm').textContent=({system:'🖥',light:'☀️',dark:'🌙'})[S.theme||'system'];
   document.getElementById('save').textContent=T('সেভ চেঞ্জ','Save changes');
   document.getElementById('exp').textContent=T('এক্সপোর্ট','Export');
   document.getElementById('imp').textContent=T('ইম্পোর্ট','Import');
@@ -490,13 +592,21 @@ document.addEventListener('click',e=>{
   if(t.dataset.splitPay){const[id,key]=t.dataset.splitPay.split('|');const r=L('split').find(x=>x.id===id);if(r){r.paid=r.paid||{};if(r.paid[key])delete r.paid[key];else r.paid[key]=true;save();render()}return}
   if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
   if(t.dataset.schedReset){delete S.schedStart;save();render();return}
-  if(t.dataset.del){const[k,i]=t.dataset.del.split(':');S[k]=L(k).filter(x=>x.id!==i);save();render();return}
+  if(t.dataset.del){const[k,i]=t.dataset.del.split(':');const rec=L(k).find(x=>x.id===i);if(rec){S.trash=S.trash||[];S.trash.push({tid:uid(),key:k,deletedAt:today(),rec});S[k]=L(k).filter(x=>x.id!==i)}save();render();return}
+  if(t.dataset.restore){const tr=(S.trash||[]).find(x=>x.tid===t.dataset.restore);if(tr){L(tr.key).push(tr.rec);S.trash=S.trash.filter(x=>x.tid!==tr.tid);save();render()}return}
+  if(t.dataset.purge){S.trash=(S.trash||[]).filter(x=>x.tid!==t.dataset.purge);save();render();return}
+  if(t.dataset.emptyTrash!==undefined){S.trash=[];save();render();return}
   if(t.dataset.loan){const[k,id]=t.dataset.loan.split('|');const r=L(k).find(x=>x.id===id);if(r){const f=k==='loanTaken'?'repaidOn':'returnedOn';if(r[f])delete r[f];else r[f]=today();save();render()}return}
   if(t.dataset.tog){const row=L('cc').find(x=>x.id===t.dataset.tog);if(row){row.paid=row.paid===DONE?'বাকি':DONE;}save();render();return}
   if(t.id==='save'){save();t.textContent=T('✓ সেভ হয়েছে','✓ Saved');setTimeout(applyStatic,1500);return}
   if(t.id==='lang'){S.lang=en()?'bn':'en';save();render();return}
-  if(t.id==='thm'){const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=cur==='dark'?'light':'dark';return}
-  if(t.id==='exp'){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finance-backup-'+today()+'.json';a.click();return}
+  if(t.id==='thm'){S.theme=(S.theme||'system')==='system'?'light':(S.theme==='light'?'dark':'system');save();applyTheme();render();return}
+  if(t.dataset.exportCsv!==undefined){exportCSV();return}
+  if(t.dataset.exportNow!==undefined){document.getElementById('exp').click();return}
+  if(t.dataset.unlock!==undefined){if(document.getElementById('pinIn').value===S.pin){unlocked=true;render()}else alert(T('ভুল পিন','Wrong PIN'));return}
+  if(t.dataset.pinSet!==undefined){const v=prompt(T('নতুন পিন দিন (খালি রাখলে পিন বন্ধ হবে)','Enter new PIN (leave empty to turn off)'));if(v===null)return;if(v==='')delete S.pin;else S.pin=v;save();render();return}
+  if(t.dataset.catDel!==undefined){S.cats=(S.cats||[]).filter(c=>c!==t.dataset.catDel);save();render();return}
+  if(t.id==='exp'){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finance-backup-'+today()+'.json';a.click();S.lastExport=today();save();return}
   if(t.id==='imp'){document.getElementById('file').click();return}
   if(t.id==='prn'){window.print();return}
   if(t.id==='web'){const p=document.getElementById('wp');if(p.style.display==='block'){p.style.display='none';return}p.innerHTML=webPanel();p.style.display='block';return}
@@ -504,6 +614,7 @@ document.addEventListener('click',e=>{
 
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.dataset.catform!==undefined){const v=(e.target.elements.cat.value||'').trim();if(v&&!CAT_BASE.includes(v)&&!(S.cats||[]).includes(v)){S.cats=(S.cats||[]).concat([v]);save();render()}return}
   const k=e.target.dataset.k;if(!k)return;
   const o={id:uid()};
   SC()[k].f.forEach(([n,ty])=>{const v=e.target.elements[n].value;o[n]=ty==='num'||ty==='gram'?(+v||0):v});
@@ -511,6 +622,7 @@ document.addEventListener('submit',e=>{
   L(k).push(o);save();render();
 });
 
+document.addEventListener('input',e=>{if(e.target.dataset.filter===undefined)return;const q=e.target.value.toLowerCase();e.target.parentElement.querySelectorAll('tbody tr').forEach(tr=>{tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none'})});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.sched!==undefined){if(!t.value)return;S.schedStart=monthStr(mIdx(t.value)-(+t.dataset.sched));save();render();return}
