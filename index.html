@@ -582,7 +582,7 @@ document.addEventListener('submit',e=>{
   SC()[k].f.forEach(([n,ty])=>{const v=e.target.elements[n].value;o[n]=ty==='num'||ty==='gram'?(+v||0):v});
   if(o.cur==='AED')o.fxRate=+S.rate||0;
   if(k==='cc'&&!o.paid)o.paid='বাকি';
-  if(k==='budget'){const existing=L('budget').find(x=>x.month===o.month&&normCat(x.name)===normCat(o.name));if(existing){existing.amt=o.amt;existing.name=o.name}else L(k).push(o)}else L(k).push(o);
+  if(k==='budget'){const existing=L('budget').filter(x=>x.month===o.month&&normCat(x.name)===normCat(o.name)).slice(-1)[0];if(existing){existing.amt=o.amt;existing.name=o.name}else L(k).push(o)}else L(k).push(o);
   save();render();
 });
 
