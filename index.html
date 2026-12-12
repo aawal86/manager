@@ -79,7 +79,18 @@ input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3p
 <input type="file" id="file" accept="application/json" style="display:none">
 
 <script>
-let S=JSON.parse(localStorage.getItem('afm')||'{}');
+let S={}, storageRecoveryWarning='';
+try {
+  const savedState=localStorage.getItem('afm');
+  S=savedState?JSON.parse(savedState):{};
+  if(!S||typeof S!=='object'||Array.isArray(S))throw new Error('Invalid saved data');
+} catch(err) {
+  try {
+    const damaged=localStorage.getItem('afm');
+    if(damaged)localStorage.setItem('afm_recovery_backup',damaged);
+  } catch(_){}
+  storageRecoveryWarning='Saved data could not be read. A recovery copy was preserved in this browser; import a known-good backup before continuing.';
+}
 if(!S.rate)S.rate=33.5;
 if(!S.lang)S.lang='bn';
 const en=()=>S.lang==='en';
@@ -113,7 +124,7 @@ const SC=()=>({
 });
 
 let tab='dash', cv={a:1000,d:'AED'};
-const save=()=>localStorage.setItem('afm',JSON.stringify(S));
+const save=()=>{try{localStorage.setItem('afm',JSON.stringify(S));return true}catch(err){console.error('Save failed',err);alert(T('ডেটা সেভ করা যায়নি। ব্রাউজারের স্টোরেজ খালি করুন বা ব্যাকআপ নিন।','Could not save data. Check browser storage or export a backup.'));return false}};
 const L=k=>S[k]||(S[k]=[]);
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const ym=()=>today().slice(0,7);
@@ -593,8 +604,9 @@ function reportTab(){
     <div class='k' style='margin-top:10px'>${T('পিডিএফ হিসেবে সেভ করতে উপরের "রিপোর্ট / PDF" বাটনে ক্লিক করুন।','To save as PDF, click the "Report / PDF" button above.')}</div></div>${flowCard()}`;
 }
 function render(){
+  try {
   applyTheme();
-  if(!unlocked){document.getElementById('nav').innerHTML='';document.getElementById('qa').innerHTML='';document.getElementById('main').innerHTML=`<div class='card' style='max-width:320px;margin:40px auto;text-align:center'><h3>${T('পিন লিখুন','Enter PIN')}</h3><input id='pinIn' type='password' inputmode='numeric' style='width:100%;margin-bottom:10px'><button class='p' data-unlock='1'>${T('খুলুন','Unlock')}</button></div>`;applyStatic();return}
+  if(!unlocked){document.getElementById('nav').innerHTML='';document.getElementById('qa').innerHTML='';document.getElementById('main').innerHTML=`<div class='card' style='max-width:320px;margin:40px auto;text-align:center'><h3>${T('পিন লিখুন','Enter PIN')}</h3><input id='pinIn' type='password' inputmode='numeric' autocomplete='current-password' style='width:100%;margin-bottom:10px'><button class='p' type='button' data-unlock='1'>${T('খুলুন','Unlock')}</button><div class='k' style='margin-top:8px'>${T('পিন লিখে Enter চাপুন অথবা খুলুন বাটনে চাপ দিন।','Enter your PIN and press Enter, or tap Unlock.')}</div></div>`;applyStatic();document.getElementById('pinIn')?.focus();return}
   document.documentElement.lang=en()?'en':'bn';
   const tb=tabs();
   document.getElementById('nav').innerHTML=tb.map(([i,n])=>`<button class="${tab===i?'on':''}" data-tab="${i}">${n}</button>`).join('');
@@ -619,7 +631,22 @@ function render(){
   document.getElementById('qa').innerHTML=`<option value="">☰ ${T('মেনু','Menu')}</option>`+tb.map(([i,n])=>`<option value="${i}">${n}</option>`).join('');
   document.getElementById('qa').value='';
   document.getElementById('main').innerHTML=printHead()+tabDash()+h;
+  if(storageRecoveryWarning){
+    const warning=document.createElement('div');
+    warning.className='card';
+    warning.style.border='2px solid #d97706';
+    warning.textContent=storageRecoveryWarning;
+    document.getElementById('main').prepend(warning);
+  }
   applyStatic();
+  } catch(err) {
+    console.error('Finance app render failed:',err);
+    const main=document.getElementById('main');
+    main.innerHTML=`<div class="card" style="max-width:680px;margin:24px auto;border:2px solid #e11d48"><h3>${T('এই অংশটি লোড করা যায়নি','This section could not be loaded')}</h3><p>${T('একবার আবার চেষ্টা করুন। সমস্যা থাকলে নিচের ত্রুটির তথ্য সহায়তার জন্য পাঠান।','Please retry. If the problem continues, share the error details for troubleshooting.')}</p><pre id="renderError" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button class="p" type="button" data-render-retry="1">${T('আবার চেষ্টা করুন','Retry')}</button></div>`;
+    const detail=document.getElementById('renderError');
+    if(detail)detail.textContent=String(err?.message||err||'Unknown error');
+    applyStatic();
+  }
 }
 function applyStatic(){
   document.getElementById('ttl').textContent=T('আবদুল আউয়াল · অর্থ','Abdul Awal · Finance');
@@ -632,8 +659,16 @@ function applyStatic(){
   document.getElementById('prn').textContent=T('🖨 রিপোর্ট / PDF','🖨 Report / PDF');
 }
 
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target?.id==='pinIn'){
+    e.preventDefault();
+    document.querySelector('[data-unlock]')?.click();
+  }
+});
+
 document.addEventListener('click',e=>{
-  const t=e.target;
+  const t=e.target.closest?.('[data-tab],button,[data-split-pay],[data-sched-reset],[data-del],[data-restore],[data-purge],[data-empty-trash],[data-loan-payment],[data-cc-payment],[data-unlock],[data-pin-set],[data-cat-del],[data-export-csv],[data-export-now]')||e.target;
+  if(t.dataset.renderRetry!==undefined){render();return}
   if(t.dataset.splitPay){const[id,key]=t.dataset.splitPay.split('|');const r=L('split').find(x=>x.id===id);if(r){r.paid=r.paid||{};if(r.paid[key])delete r.paid[key];else {const acc=r.paidFrom?.[key];if(!acc){alert(T('পরিশোধের আগে অ্যাকাউন্ট নির্বাচন করুন।','Select a payment account first.'));return}r.paid[key]=true;}save();render()}return}
   if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
   if(t.dataset.schedReset){delete S.schedStart;save();render();return}
