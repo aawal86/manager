@@ -282,8 +282,6 @@ function dash(){
     </div>
   </div>
 
-  ${budgetDashboardCard()}
-
   ${flowCard()}
 
   <div class="card">
@@ -578,7 +576,6 @@ function reportTab(){
     ${line(T('এই মাসের বাকি কিস্তি (AED)','Unpaid installments this month (AED)'),money(instNowAED(),'AED'))}
     ${line(T('মোট সম্পদ (BDT)','Total assets (BDT)'),money(t.assets))}
     <div class='k' style='margin-top:10px'>${T('পিডিএফ হিসেবে সেভ করতে উপরের "রিপোর্ট / PDF" বাটনে ক্লিক করুন।','To save as PDF, click the "Report / PDF" button above.')}</div></div>
-    ${budgetDashboardCard()}
     ${flowCard()}`;
 }
 function render(){
