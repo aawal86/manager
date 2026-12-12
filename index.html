@@ -287,6 +287,7 @@ function dash(){
     <h3>${T('অ্যাকাউন্ট ব্যালেন্স','Account balances')}</h3>
     <div class="grid">${tile('BD ব্যাংক (BDT)',money(t.bankB))}${tile('UAE ব্যাংক (AED)',money(t.bankA,'AED'))}${tile(T('ক্যাশ এসেট (অটো)','Cash asset (auto)'),money(t.cashVal))}</div>
   </div>
+  ${plDashCard()}
   <div class="card">
     <h3>${T('ঋণ ও অন্যান্য','Loans & other')}</h3>
     <div class="grid">
@@ -432,6 +433,7 @@ function plCalcSalary(){
   const eB=P.basic/base*days, eA=P.allow/base*days, eS=sa/base*days, ot=P.ot/26*otD, hp=hol*P.holRate;
   const gross=eB+eA+eS+ot+hp, net=gross-ded;
   const mName=(en()?PL_MONTHS_EN:PL_MONTHS_BN)[+mv];
+  P.last=P.last||{}; P.last.salary={label:`${mName} ${y}`,net,gross}; save();
   document.getElementById('plSalaryOut').innerHTML=`<div class='card'><h3>${T('বেতনের বিবরণ','Salary statement')}</h3>
     <div class='k'>${P.name||'-'} · ERP: ${P.erp||'-'} · ${mName} ${y}</div><div style='margin-top:10px'>
     ${plRow(T('অর্জিত মূল বেতন','Earned basic'),money(eB,'AED'))}
@@ -443,6 +445,12 @@ function plCalcSalary(){
     ${plRow(T('কর্তন','Deduction'),'- '+money(ded,'AED'),'neg')}
     </div><div class='hero'><div class='k'>${T('নেট প্রাপ্য বেতন','Net payable salary')}</div><div class='v big'>${money(net,'AED')}</div></div>
     <div class='k' style='margin-top:10px'>${T('* এটি ব্যক্তিগত রেফারেন্সের জন্য অনানুষ্ঠানিক হিসাব।','* Unofficial calculation for personal reference only.')}</div></div>`;
+}
+function plDashCard(){
+  const last=(S.payroll&&S.payroll.last)||{};
+  if(!last.salary&&!last.settle)return '';
+  const tl=(l,v,sub='')=>`<div class="card tl"><div class="k">${l}</div><div class="v">${v}</div>${sub?`<div class="k">${sub}</div>`:''}</div>`;
+  return `<div class="card"><h3>${T('পেরোল (ERP)','Payroll (ERP)')}</h3><div class="grid">${last.salary?tl(T('নেট বেতন','Net salary'),money(last.salary.net,'AED'),last.salary.label):''}${last.settle?tl(T('এন্ড অব সার্ভিস','End of service'),money(last.settle.total,'AED'),last.settle.dur):''}</div></div>`;
 }
 function plCalcSettle(){
   const P=PL();
@@ -456,6 +464,7 @@ function plCalcSettle(){
   const lv=gross/30*leave, nt=gross*notice, total=ind+lv+nt;
   const svc=plService(document.getElementById('plJoin').value,document.getElementById('plEnd').value);
   const dur=svc?svc.text:`${years} ${T('বছর','Years')}`;
+  P.last=P.last||{}; P.last.settle={total,dur}; save();
   document.getElementById('plSettleOut').innerHTML=`<div class='card'><h3>${T('সেটেলমেন্ট বিবরণ','Settlement breakdown')}</h3>
     <div class='k'>${P.name||'-'} · ERP: ${P.erp||'-'}</div><div style='margin-top:10px'>
     ${plRow(T('চাকরির মেয়াদ','Service duration'),dur)}
