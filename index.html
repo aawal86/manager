@@ -177,6 +177,8 @@ function migrateFinanceState(){
 }
 migrateFinanceState();
 const monthOf=x=>String(x.date||x.month||'').slice(0,7);
+// Mosque chanda reports use the contribution month; account-ledger movements continue to use the actual payment date.
+const reportMonthOf=(k,x)=>k==='mosque'?String(x.month||x.date||'').slice(0,7):monthOf(x);
 const splitPaidRows=()=>L('split').flatMap(r=>dueList(r).filter(d=>isPaidDue(r,d.key)).map(d=>({...d,cur:r.cur,fxRate:r.fxRate,paidDate:d.key+'-01',item:r.item})));
 const splitOutstanding=()=>L('split').reduce((s,r)=>s+purchaseInfo(r).leftAmt*(r.cur==='AED'?(+r.fxRate||+S.rate||0):1),0);
 const splitPaidForMonth=m=>splitPaidRows().filter(x=>x.key===m).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
@@ -217,7 +219,7 @@ function totals(){
  const goldVal=L('gold').reduce((s,x)=>s+(+x.weight||0)*(+x.rate||0),0),goldCost=L('gold').reduce((s,x)=>s+(+x.cost||0),0),goldCostCount=L('gold').filter(x=>x.cost!=null).length,goldPnl=L('gold').filter(x=>x.cost!=null).reduce((s,x)=>s+(+x.weight||0)*(+x.rate||0)-(+x.cost||0),0),goldNet=goldVal;
  const cashVal=L('cash').reduce((s,x)=>s+toB(accountBalance('cash',x),x.cur,x.fxRate),0);
  const splitDue=splitOutstanding(),assets=bankB+bankA*S.rate+inv+cfaAsset+goldVal+cashVal+loanReceivable,liabilities=ccDue+loanPayable+splitDue,netWorth=assets-liabilities;
- const sumM=k=>L(k).filter(x=>monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+ const sumM=k=>L(k).filter(x=>reportMonthOf(k,x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
  const loanRecovered=L('loanPayments').filter(x=>x.loanKey==='loanGiven'&&monthOf(x)===ym()).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0)+L('loanGiven').filter(x=>String(x.returnedOn||'').slice(0,7)===ym()&&!L('loanPayments').some(p=>p.loanKey==='loanGiven'&&p.loanId===x.id)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
  const inc=sumM('income'),exp=sumM('daily'),fam=sumM('family'),mos=sumM('mosque'),splitPaid=splitPaidForMonth(ym());
  return {bankA,bankB,inv,invCost,invRealizedProfit,cfaAsset,ccDue,assets,liabilities,netWorth,loanReceivable,loanPayable,loanRecovered,goldVal,goldCost,goldCostCount,goldPnl,goldNet,cashVal,splitDue,splitPaid,inc,exp,fam,mos,sav:inc-exp-fam-mos-splitPaid};
@@ -549,7 +551,7 @@ function trashTab(){
 }
 function trendChart(){
   const months=[];for(let i=5;i>=0;i--)months.push(monthStr(nowIdx()-i));
-  const sumM=(k,m)=>L(k).filter(x=>String(x.month||x.date||'').startsWith(m)).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
+  const sumM=(k,m)=>L(k).filter(x=>reportMonthOf(k,x)===m).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0);
   const data=months.map(m=>({m,inc:sumM('income',m),exp:sumM('daily',m)+sumM('family',m)+sumM('mosque',m)+splitPaidForMonth(m)}));
   const mx=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp)));
   const W=600,H=220,pd=30,bw=(W-pd*2)/months.length;
@@ -573,7 +575,7 @@ function exportCSV(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-'+today()+'.csv';a.click();
 }
 function reportTab(){
-  const t=totals(),m=ym(),bz=budgetMonthSummary(m),sumM=k=>L(k).filter(x=>monthOf(x)===m).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0),line=(l,v)=>`<div class='line'><span>${l}</span><b>${v}</b></div>`;
+  const t=totals(),m=ym(),bz=budgetMonthSummary(m),sumM=k=>L(k).filter(x=>reportMonthOf(k,x)===m).reduce((s,x)=>s+toB(x.amt,x.cur,x.fxRate),0),line=(l,v)=>`<div class='line'><span>${l}</span><b>${v}</b></div>`;
   return `<div class='card'><h3>${T('মাসিক রিপোর্ট','Monthly report')} — ${m}</h3>
     ${line(T('মোট আয় (BDT)','Total income (BDT)'),money(t.inc))}
     ${line(T('মোট বাজেট','Total budget'),money(bz.budget))}
