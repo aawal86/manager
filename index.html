@@ -138,7 +138,7 @@ function instNowBDT(){
 const toA=(a,c)=>c==='AED'?(+a||0):(+a||0)/S.rate;
 const dueDate=x=>x.date?`${String(x.date).slice(0,7)}-11`:'';
 const ccDueA=()=>L('cc').filter(x=>x.paid!==DONE).reduce((s,x)=>s+toA(x.amt,x.cur),0);
-const instNowAED=()=>{const n=nowIdx();return L('split').filter(r=>r.start&&+r.months>0&&n>=mIdx(r.start)&&n<mIdx(r.start)+(+r.months)).reduce((s,r)=>s+toA((+r.amt||0)/(+r.months),r.cur),0)};
+const instNowAED=()=>{const m=ym();return L('split').reduce((s,r)=>s+dueList(r).filter(x=>x.key===m&&!isPaidDue(r,x.key)).reduce((a,x)=>a+toA(x.amt,r.cur),0),0)};
 
 function renderList(k){
   const sc=SC()[k], t=today(), m=ym();
@@ -272,24 +272,44 @@ function zakat(){
 function mIdx(s){const[y,m]=s.split('-').map(Number);return y*12+m-1}
 function nowIdx(){return mIdx(ym())}
 function mLabel(i){return new Date(Math.floor(i/12),i%12,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}
-function purchaseInfo(r){
-  const n=+r.months||1, s=mIdx(r.start||ym()), paid=Math.min(Math.max(nowIdx()-s,0),n), left=n-paid;
-  const per=(+r.amt||0)/n, c=r.cur||'BDT', leftAmt=per*left;
-  return {per,c,left,leftAmt,text:T(`কিস্তি ${money(per,c)} · বাকি ${left} মাস (${money(leftAmt,c)})`,`Installment ${money(per,c)} · ${left} months left (${money(leftAmt,c)})`)};
+const pad=n=>String(n).padStart(2,'0');
+const monthStr=i=>`${Math.floor(i/12)}-${pad(i%12+1)}`;
+function dueList(r){
+  const n=+r.months||0; if(!r.start||n<=0)return [];
+  const p=String(r.start).split('-'); const y=+p[0], mo=+p[1], d=+p[2]||1;
+  const per=(+r.amt||0)/n, out=[];
+  for(let k=0;k<n;k++){
+    const idx=y*12+(mo-1)+k, yy=Math.floor(idx/12), mm=idx%12+1;
+    const last=new Date(yy,mm,0).getDate();
+    out.push({key:`${yy}-${pad(mm)}`,date:`${yy}-${pad(mm)}-${pad(Math.min(d,last))}`,amt:per,no:k+1});
+  }
+  return out;
 }
-const monthStr=i=>`${Math.floor(i/12)}-${String(i%12+1).padStart(2,'0')}`;
+const isPaidDue=(r,key)=>!!(r.paid&&r.paid[key]);
+function purchaseInfo(r){
+  const dl=dueList(r), c=r.cur||'BDT';
+  const unpaid=dl.filter(x=>!isPaidDue(r,x.key));
+  const per=dl.length?dl[0].amt:0;
+  const leftAmt=unpaid.reduce((s,x)=>s+x.amt,0);
+  return {per,c,left:unpaid.length,leftAmt,text:T(`কিস্তি ${money(per,c)} · বাকি ${unpaid.length} টি (${money(leftAmt,c)})`,`Installment ${money(per,c)} · ${unpaid.length} unpaid (${money(leftAmt,c)})`)};
+}
 function splitTab(){
   const rows=L('split').filter(r=>r.start&&+r.months>0);
-  const now=mIdx(S.schedStart||ym());
+  const base=mIdx(S.schedStart||ym());
   const sched=[];
   for(let k=0;k<6;k++){
-    const mi=now+k;let tot=0;const items=[];
-    rows.forEach(r=>{const s=mIdx(r.start),n=+r.months;if(mi>=s&&mi<s+n){const p=purchaseInfo(r);tot+=toA(p.per,p.c);items.push(`${r.item||T('নামহীন','Unnamed')}: ${money(p.per,p.c)}`)}});
-    sched.push(`<div class='line'><span>${k===0&&!S.schedStart?`<b>${T('এই মাস','This month')}</b> · `:''}<input type='month' value='${monthStr(mi)}' data-sched='${k}' style='flex:none;width:auto;padding:4px 6px'><div class='k'>${items.join(' · ')||T('কোনো কিস্তি নেই','No installments')}</div></span><span class='r'><b>${money(tot,'AED')}</b></span></div>`);
+    const key=monthStr(base+k);
+    let tot=0; const items=[];
+    rows.forEach(r=>dueList(r).filter(x=>x.key===key).forEach(x=>{tot+=toA(x.amt,r.cur);items.push(`${r.item||T('নামহীন','Unnamed')}: ${money(x.amt,r.cur)}`)}));
+    sched.push(`<div class='line'><span>${k===0&&!S.schedStart?`<b>${T('এই মাস','This month')}</b> · `:''}<input type='month' value='${key}' data-sched='${k}' style='flex:none;width:auto;padding:4px 6px'><div class='k'>${items.join(' · ')||T('কোনো কিস্তি নেই','No installments')}</div></span><span class='r'><b>${money(tot,'AED')}</b></span></div>`);
   }
-  const list=rows.map(r=>{const p=purchaseInfo(r);return `<div class='line'><span>${r.item||T('নামহীন','Unnamed')}<div class='k'>${money(r.amt,r.cur)} · ${r.months} ${T('কিস্তি','installments')} · ${T('শেষ','ends')}: ${mLabel(mIdx(r.start)+(+r.months)-1)}</div></span><span class='r'>${p.left>0?T('বাকি ','Left ')+money(p.leftAmt,p.c):`<span class='pos'>${T('পরিশোধিত','Paid')}</span>`}</span></div>`}).join('');
-  return `<div class='card'><h3>${T('পরের ৬ মাসের কিস্তি','Next 6 months installments')}</h3>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
-  <div class='card'><h3>${T('কেনাকাটার তালিকা','Purchase list')}</h3>${list||`<div class=k>${T('কোনো কেনাকাটা নেই','No purchases')}</div>`}</div>
+  const cards=rows.map(r=>{
+    const info=purchaseInfo(r);
+    const lines=dueList(r).map(x=>{const paid=isPaidDue(r,x.key);return `<div class='line'><span>${x.no}/${r.months} · ${x.date}</span><span class='r'>${money(x.amt,r.cur)} <button class='g' data-split-pay='${r.id}|${x.key}' style='margin-left:8px'>${paid?T('✓ পরিশোধিত','✓ Paid'):T('বাকি','Unpaid')}</button></span></div>`}).join('');
+    return `<div class='card'><h3>${r.item||T('নামহীন','Unnamed')}</h3><div class='k'>${money(r.amt,r.cur)} · ${r.months} ${T('কিস্তি','installments')} · ${T('কেনার তারিখ','Purchase date')}: ${r.start} · ${info.text}</div><div style='margin-top:10px'>${lines}</div></div>`;
+  }).join('')||`<div class='card'><div class='k'>${T('কোনো কেনাকাটা নেই','No purchases')}</div></div>`;
+  return `<div class='card'><h3>${T('পরের ৬ মাসের মোট কিস্তি (AED)','Next 6 months total installments (AED)')}</h3>${S.schedStart?`<div class='line'><span class='k'>${T('শুরু: ','Starting: ')}${S.schedStart}</span><button class='g' data-sched-reset='1'>${T('আজকের মাসে ফিরুন','Back to this month')}</button></div>`:''}${sched.join('')}</div>
+  ${cards}
   <div class='card'><h3>${T('নতুন কেনাকাটা যোগ করুন','Add new purchase')}</h3>${renderList('split')}</div>`;
 }
 function bnWords(n){
@@ -452,6 +472,7 @@ function applyStatic(){
 
 document.addEventListener('click',e=>{
   const t=e.target;
+  if(t.dataset.splitPay){const[id,key]=t.dataset.splitPay.split('|');const r=L('split').find(x=>x.id===id);if(r){r.paid=r.paid||{};if(r.paid[key])delete r.paid[key];else r.paid[key]=true;save();render()}return}
   if(t.dataset.tab){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
   if(t.dataset.schedReset){delete S.schedStart;save();render();return}
   if(t.dataset.del){const[k,i]=t.dataset.del.split(':');S[k]=L(k).filter(x=>x.id!==i);save();render();return}
