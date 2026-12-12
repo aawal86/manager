@@ -97,7 +97,7 @@ const REMIT_BONUS=0.025; // বাংলাদেশ সরকারের প�
 const aedToBDT=a=>(+a||0)*S.rate*(1+REMIT_BONUS);
 const accCur=a=>a==='uae'?'AED':'BDT';
 const accIn=(amt,cur,a)=>accCur(a)==='AED'?toA(amt,cur||'BDT'):toB(amt,cur||'BDT');
-const tabs=()=>[['dash',T('ড্যাশবোর্ড','Dashboard')],['conv',T('মুদ্রা রূপান্তর','Currency')],['inv',T('বিনিয়োগ','Investment')],['cfa','CFA সমিতি'],['uae',T('ইউএই ব্যাংক','UAE Bank')],['bd',T('বিডি ব্যাংক','BD Bank')],['transfer',T('ফান্ড ট্রান্সফার','Fund transfer')],['cc',T('ক্রেডিট কার্ড','Credit Card')],['split',T('স্প্লিট পেমেন্ট','Split Payment')],['gold',T('স্বর্ণ সম্পদ','Gold Asset')],['cash',T('নগদ সম্পদ','Cash Asset')],['zakat',T('যাকাত','Zakat')],['daily',T('দৈনিক খরচ','Daily Expenses')],['family',T('পারিবারিক খরচ','Family Expenses')],['mosque',T('মসজিদ চাঁদা','Mosque Chanda')],['loanGiven',T('ধার দেওয়া','Loan Given')],['loanTaken',T('ধার নেওয়া','Loan Taken')],['report',T('মাসিক রিপোর্ট','Monthly report')],['trash',T('রিসাইকেল বিন','Recycle bin')]];
+const tabs=()=>[['dash',T('ড্যাশবোর্ড','Dashboard')],['conv',T('মুদ্রা রূপান্তর','Currency')],['inv',T('বিনিয়োগ','Investment')],['cfa','CFA সমিতি'],['uae',T('ইউএই ব্যাংক','UAE Bank')],['bd',T('বিডি ব্যাংক','BD Bank')],['transfer',T('ফান্ড ট্রান্সফার','Fund transfer')],['cc',T('ক্রেডিট কার্ড','Credit Card')],['split',T('স্প্লিট পেমেন্ট','Split Payment')],['gold',T('স্বর্ণ সম্পদ','Gold Asset')],['cash',T('নগদ সম্পদ','Cash Asset')],['zakat',T('যাকাত','Zakat')],['daily',T('দৈনিক খরচ','Daily Expenses')],['family',T('পারিবারিক খরচ','Family Expenses')],['mosque',T('মসজিদ চাঁদা','Mosque Chanda')],['loanGiven',T('ধার দেওয়া','Loan Given')],['loanTaken',T('ধার নেওয়া','Loan Taken')],['report',T('মাসিক রিপোর্ট','Monthly report')],['salaryCalc',T('স্যালারি ক্যালকুলেটর','Salary Calculator')],['trash',T('রিসাইকেল বিন','Recycle bin')]];
 const SC=()=>({
  inv:{t:T('বিনিয়োগ','Investment'),f:[['name','text','নাম','Name'],['cur','sel','মুদ্রা','Currency','BDT|AED'],['cost','num','ক্রয়মূল্য','Cost'],['val','num','বর্তমান মূল্য','Current value'],['acc','sel','কোন অ্যাকাউন্ট থেকে','From account',ACC_OPT]],
    x:r=>{const pl=(+r.val||0)-(+r.cost||0);return `<span class="${pl>=0?'pos':'neg'}">${pl>=0?'+':''}${money(pl,r.cur)}</span>`}},
@@ -575,6 +575,69 @@ function reportTab(){
     <div class='k' style='margin-top:10px'>${T('পিডিএফ হিসেবে সেভ করতে উপরের "রিপোর্ট / PDF" বাটনে ক্লিক করুন।','To save as PDF, click the "Report / PDF" button above.')}</div></div>
     ${flowCard()}`;
 }
+
+function salaryCalcEnsure(){
+  if(!S.salaryCalc||typeof S.salaryCalc!=='object'){
+    S.salaryCalc={rate:33.43,absentDays:0,otDays:0,accounts:[
+      {name:'HSBC',val:0},{name:'HSBC GMA',val:0},{name:'Ruya',val:0},
+      {name:'Payit',val:0},{name:'Botim',val:0},{name:'Tabby Debit',val:0}
+    ]};
+  }
+  if(!Array.isArray(S.salaryCalc.accounts))S.salaryCalc.accounts=[];
+}
+function salaryCalcTab(){
+  salaryCalcEnsure();
+  const c=S.salaryCalc;
+  const rows=c.accounts.map((a,i)=>'<tr><td><input class="sal-name" type="text" value="'+String(a.name||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'" oninput="salaryCalcRecalc()" aria-label="Account name"></td><td><input class="sal-value" type="number" step="any" value="'+(+a.val||0)+'" oninput="salaryCalcRecalc()" aria-label="Account balance"></td><td class="r"><button class="g" type="button" onclick="salaryCalcRemoveRow('+i+')" aria-label="Delete account">×</button></td></tr>').join('');
+  return '<div class="card"><h3>💰 '+T('স্যালারি ক্যালকুলেটর','Salary Calculator')+'</h3>'+
+  '<p class="k">'+T('মূল Personal Dashboard-এর Salary Calculation Formula অনুসারে বর্তমান মাসের হিসাব।','Current-month calculation using the original Personal Dashboard salary formula.')+'</p>'+
+  '<div class="grid">'+
+  '<div class="card"><div class="k">'+T('বেতন (AED)','Salary (AED)')+'</div><div class="v" id="salBaseResult">0.00</div></div>'+
+  '<div class="card"><div class="k">'+T('ওভারটাইম (AED)','Overtime (AED)')+'</div><div class="v" id="salOtResult">0.00</div></div>'+
+  '<div class="card"><div class="k">'+T('বেতন + ওভারটাইম','Salary + Overtime')+'</div><div class="v" id="salCombinedResult">0.00</div></div>'+
+  '<div class="card"><div class="k">'+T('মোট AED','Total AED')+'</div><div class="v" id="salTotalAedResult">0.00</div></div>'+
+  '<div class="card"><div class="k">'+T('মোট BDT (+2.5% incentive)','Total BDT (+2.5% incentive)')+'</div><div class="v" id="salTotalBdtResult">0.00</div></div></div>'+
+  '<div class="card"><h3>'+T('মাসিক বেতন ইনপুট','Monthly Salary Inputs')+'</h3>'+
+  '<div class="grid">'+
+  '<label>'+T('অনুপস্থিত দিন (Absent Days)','Absent Days')+'<input id="salAbsentDays" type="number" min="0" step="any" value="'+(+c.absentDays||0)+'" oninput="salaryCalcRecalc()"></label>'+
+  '<label>'+T('ওভারটাইম দিন (OT Days)','Overtime Days')+'<input id="salOtDays" type="number" min="0" step="any" value="'+(+c.otDays||0)+'" oninput="salaryCalcRecalc()"></label>'+
+  '<label>'+T('AED থেকে BDT Rate','AED to BDT Rate')+'<input id="salRate" type="number" min="0" step="any" value="'+(+c.rate||33.43)+'" oninput="salaryCalcRecalc()"></label>'+
+  '</div><div class="k">'+T('ক্যালেন্ডার অনুযায়ী রবিবার বাদ দিয়ে কর্মদিবস গণনা করা হয়।','Working days are calculated from the calendar excluding Sundays.')+'</div></div>'+
+  '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>'+T('UAE Accounts','UAE Accounts')+'</h3><button class="p" type="button" onclick="salaryCalcAddRow()">+ '+T('অ্যাকাউন্ট যোগ','Add account')+'</button></div>'+
+  '<div class="wrap"><table><thead><tr><th>'+T('অ্যাকাউন্ট','Account')+'</th><th>'+T('ব্যালেন্স (AED)','Balance (AED)')+'</th><th></th></tr></thead><tbody id="salaryAccounts">'+rows+'</tbody><tfoot><tr><th>'+T('মোট UAE Accounts','Total UAE Accounts')+'</th><th id="salAccountTotal">0.00</th><th></th></tr></tfoot></table></div></div>'+
+  '<div class="card"><h3>'+T('হিসাবের সারাংশ','Calculation Details')+'</h3><div class="line"><span>'+T('এই মাসের মোট কর্মদিবস','Total working days this month')+'</span><b id="salWorkingDays">0</b></div>'+
+  '<div class="line"><span>'+T('আজ পর্যন্ত কর্মদিবস','Working days elapsed')+'</span><b id="salPastDays">0</b></div>'+
+  '<div class="line"><span>'+T('অনুপস্থিতির পর বেতনযোগ্য দিন','Payable days after absence')+'</span><b id="salPayableDays">0</b></div>'+
+  '<div class="line"><span>'+T('ওভারটাইম রেট','Overtime rate')+'</span><b>AED 73.25 / '+T('দিন','day')+'</b></div>'+
+  '<div class="line"><span>'+T('ইনসেনটিভসহ রূপান্তর রেট','Conversion rate including incentive')+'</span><b id="salIncentiveRate">0.0000</b></div></div>'+
+  '<div class="k">'+T('এই Tab-এর ইনপুট ও অ্যাকাউন্ট ব্যালেন্স Manager Manager-এর নিজস্ব Browser Data-তে সেভ হবে। Personal Dashboard-এর মূল ডেটা পরিবর্তন হবে না।','Inputs and account balances in this tab are saved in Manager Manager browser data. The original Personal Dashboard data is not changed.')+'</div></div>';
+}
+function salaryCalcRecalc(){
+  salaryCalcEnsure();
+  const val=id=>{const el=document.getElementById(id);return el?parseFloat(el.value)||0:0;};
+  const now=new Date(),year=now.getFullYear(),month=now.getMonth(),today=now.getDate();
+  const totalDays=new Date(year,month+1,0).getDate();
+  let sundays=0,pastSundays=0;
+  for(let day=1;day<=totalDays;day++){if(new Date(year,month,day).getDay()===0){sundays++;if(day<=today)pastSundays++;}}
+  const workingDays=Math.max(1,totalDays-sundays);
+  const pastWorkingDays=Math.max(0,today-pastSundays);
+  const absent=val('salAbsentDays'),payableDays=Math.max(0,pastWorkingDays-absent);
+  const salary=(((342/26)*workingDays+1920)/workingDays)*payableDays;
+  const otDays=val('salOtDays'),otAmount=73.25*otDays,combined=salary+otAmount;
+  const accountRows=[...document.querySelectorAll('#salaryAccounts tr')];
+  const accounts=accountRows.map(row=>({name:row.querySelector('.sal-name')?.value||'',val:parseFloat(row.querySelector('.sal-value')?.value)||0}));
+  const accountTotal=accounts.reduce((sum,a)=>sum+a.val,0);
+  const rate=val('salRate'),incentiveRate=rate+(rate*0.025),totalAed=accountTotal+combined,totalBdt=totalAed*incentiveRate;
+  S.salaryCalc={rate,absentDays:absent,otDays,accounts};save();
+  const put=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  put('salBaseResult',salary.toFixed(2));put('salOtResult',otAmount.toFixed(2));put('salCombinedResult',combined.toFixed(2));
+  put('salTotalAedResult',totalAed.toFixed(2));put('salTotalBdtResult',totalBdt.toFixed(2));
+  put('salAccountTotal',accountTotal.toFixed(2));put('salWorkingDays',workingDays);put('salPastDays',pastWorkingDays);
+  put('salPayableDays',payableDays);put('salIncentiveRate',incentiveRate.toFixed(4));
+}
+function salaryCalcAddRow(){salaryCalcEnsure();S.salaryCalc.accounts.push({name:'New Account',val:0});save();render();}
+function salaryCalcRemoveRow(i){salaryCalcEnsure();S.salaryCalc.accounts.splice(i,1);save();render();}
+
 function render(){
   applyTheme();
   if(!unlocked){document.getElementById('nav').innerHTML='';document.getElementById('qa').innerHTML='';document.getElementById('main').innerHTML=`<div class='card' style='max-width:320px;margin:40px auto;text-align:center'><h3>${T('পিন লিখুন','Enter PIN')}</h3><input id='pinIn' type='password' inputmode='numeric' style='width:100%;margin-bottom:10px'><button class='p' data-unlock='1'>${T('খুলুন','Unlock')}</button></div>`;applyStatic();return}
@@ -593,10 +656,12 @@ function render(){
   else if(tab==='family')h=familyTab();
   else if(tab==='trash')h=trashTab();
   else if(tab==='report')h=reportTab();
+  else if(tab==='salaryCalc')h=salaryCalcTab();
   else h=`<div class="card"><h3>${SC()[tab].t}</h3>${renderList(tab)}</div>`;
   document.getElementById('qa').innerHTML=`<option value="">☰ ${T('মেনু','Menu')}</option>`+tb.map(([i,n])=>`<option value="${i}">${n}</option>`).join('');
   document.getElementById('qa').value='';
   document.getElementById('main').innerHTML=printHead()+tabDash()+h;
+  if(tab==='salaryCalc')salaryCalcRecalc();
   applyStatic();
 }
 function applyStatic(){
