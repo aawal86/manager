@@ -311,14 +311,15 @@ function zakat(){
   const t=totals();
   const sp=+S.sp||0;
   const zBase=zakatBase(t);
-  const net=zBase-t.ccDue-t.loanPayable-t.splitDue;
+  const net=zBase;
   const nisab=612.36*sp;
   const due=nisab>0&&net>=nisab?net*0.025:0;
   return `<div class="card"><h3>${T('যাকাত ক্যালকুলেটর','Zakat Calculator')}</h3>
   <div class="k">${T('১ গ্রাম রূপার দাম (BDT)','Price of 1 gram silver (BDT)')}</div><input type="number" data-set="sp" value="${S.sp||''}">
   <div style="margin-top:12px">
-    <div class="line"><span>${T('ব্যাংক, বিনিয়োগ, নগদ ও পাওনা','Bank, investments, cash and receivables')}</span><span>${money(t.inv+t.cfaAsset+t.cashVal+t.bankB+t.bankA*S.rate)}</span></div>
+    <div class="line"><span>${T('ব্যাংক, বিনিয়োগ, নগদ ও পাওনা','Bank, investments, cash and receivables')}</span><span>${money(t.inv+t.cashVal+t.bankB+t.bankA*S.rate)}</span></div>
     <div class="line"><span>${T('সোনার বর্তমান বাজারমূল্য','Gold current market value')}</span><span>${money(t.goldVal)}</span></div>
+    <div class="line"><span>${T('CFA জমা (ডিফল্টে অন্তর্ভুক্ত নয়)','CFA deposits (excluded by default)')}</span><span>${money(t.cfaAsset)}</span></div>
     <div class="line"><span>${T('বাদ: কার্ড, ঋণ ও কিস্তির দায়','Less: card, loan and installment liabilities')}</span><span>${money(t.ccDue+t.loanPayable+t.splitDue)}</span></div>
     <div class="line"><span>${T('নিট সম্পদ','Net assets')}</span><span>${money(net)}</span></div>
     <div class="line"><span>${T('নিসাব (৬১২.৩৬ গ্রাম রূপা)','Nisab (612.36 g silver)')}</span><span>${money(nisab)}</span></div>
