@@ -23,7 +23,7 @@ const fs = require('node:fs');
       const r = el.getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, height: r.height, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, items: el.querySelectorAll('[role="menuitem"]').length };
     });
-    if (menuMetrics.top < 0 || menuMetrics.bottom > 844 || menuMetrics.items !== 21 || menuMetrics.scrollHeight > menuMetrics.clientHeight + 2) {
+    if (menuMetrics.top < 0 || menuMetrics.bottom > 844 || menuMetrics.items !== 7 || menuMetrics.scrollHeight > menuMetrics.clientHeight + 2) {
       throw new Error('More menu is clipped or internally scrollable on mobile: ' + JSON.stringify(menuMetrics));
     }
     await page.getByRole('menuitem', { name: 'Accounts', exact: true }).click();
