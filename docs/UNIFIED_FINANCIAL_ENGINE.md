@@ -39,3 +39,21 @@ One logical entry creates one central transaction with balanced postings. Every 
 
 ## Initial implementation
 `financial-core.js` provides dependency-free ledger primitives and a read-only migration preview. It is not yet connected to the live Finance Manager UI. This is intentional: connecting before mapping named bank accounts would risk misposting transactions and corrupting balances.
+
+
+## Browser UI delivered (feature branch)
+- `unified.html` is a separate local-only unified ledger interface, linked from the existing Finance Manager header.
+- It uses `financial-core.js` for balanced postings, per-currency balance calculation, duplicate transaction protection, and audit-preserving voids.
+- Supported new entries: income, expense (daily/family/mosque/other categories), same-currency transfer, cross-currency transfer with separate AED/BDT clearing accounts, credit-card purchase/payment, loan given/received, and investment/asset purchase.
+- Accounts are individual and currency-specific. Held Bangladesh accounts are excluded from normal payment/source selectors and remain separate from usable funds.
+- Finance Manager JSON import creates opening-balance snapshots from its named `uae` and `bd` account records. All legacy arrays are retained locally as read-only archive; they are not re-posted as journal transactions, preventing duplicate balance effects.
+- Bank Ledger backup is retained as an audit reference. Its consolidated opening snapshot is deliberately not added again because it derives from the Finance Manager balances; only the Finance Manager account balances seed the new ledger.
+- Both imported backup files and all subsequent user-entered financial data remain in browser localStorage only. No private financial data is committed to this repository.
+- Export creates a local JSON backup. The user must import both source JSON files in the browser on first use.
+
+## Current scope and remaining validation
+- The unified UI is an isolated new entry point; the legacy tabs are not yet converted into views of the new ledger. The feature branch does not alter legacy calculations or migrate localStorage automatically.
+- Historical records are preserved for reference but not converted into balanced journal entries because legacy expense/payment records do not consistently identify the exact named source account. New transactions use the unified ledger.
+- Credit-card and loan liability accounts should be created in Accounts before recording those transactions if they are not present in the source backup.
+- Reconcile imported opening balances against current bank statements before relying on them as a live balance. Cross-currency clearing accounts expose the two currency legs separately; any exchange fee or bonus must be entered explicitly as its own transaction.
+- No merge or deployment has been performed.
