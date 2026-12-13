@@ -73,8 +73,8 @@ el('#confirmLegacy').onclick=function(){
 if(state.accounts.length||state.transactions.length){alert('Migration stopped: this new Ledger already contains accounts or transactions. Export a backup and clear/review this ledger before importing to avoid duplicate data.');return}
 if(state.migrations&&state.migrations.some(function(x){return x.signature===p.signature})){alert('This backup has already been migrated.');return}
 var created=[];
-if(p.source.uae.length)created.push({id:uid(),name:'Legacy UAE Bank (combined)',country:'UAE',currency:'AED',kind:'usable',openingDate:p.date,opening:p.totals.uae,legacySourceAccounts:p.source.uae,legacyMigration:p.signature});
-if(p.source.bd.length)created.push({id:uid(),name:'Legacy Bangladesh Bank (combined)',country:'Bangladesh',currency:'BDT',kind:'usable',openingDate:p.date,opening:p.totals.bd,legacySourceAccounts:p.source.bd,legacyMigration:p.signature});
+if(p.source.uae.length||Math.abs(p.totals.uae)>0.000001)created.push({id:uid(),name:'Legacy UAE Bank (combined)',country:'UAE',currency:'AED',kind:'usable',openingDate:p.date,opening:p.totals.uae,legacySourceAccounts:p.source.uae,legacyMigration:p.signature});
+if(p.source.bd.length||Math.abs(p.totals.bd)>0.000001)created.push({id:uid(),name:'Legacy Bangladesh Bank (combined)',country:'Bangladesh',currency:'BDT',kind:'usable',openingDate:p.date,opening:p.totals.bd,legacySourceAccounts:p.source.bd,legacyMigration:p.signature});
 state.accounts=state.accounts.concat(created);
 state.migrations=state.migrations||[];
 state.migrations.push({signature:p.signature,date:p.date,fileName:p.fileName,rate:p.rate,accounts:p.source,legacyOpeningSums:p.base,legacyNetActivity:p.flow,migratedBalances:p.totals,method:'Opening balance snapshot; historical source transactions retained in original Finance Manager'});
