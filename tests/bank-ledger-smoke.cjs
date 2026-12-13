@@ -6,6 +6,7 @@ const fs = require('node:fs');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
+  page.on('dialog', dialog => dialog.accept());
   page.on('console', message => { if (message.type() === 'error') failures.push(message.text()); });
   try {
     await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'networkidle' });
@@ -28,7 +29,6 @@ const fs = require('node:fs');
     await page.locator('#amount').fill('50');
     await page.locator('#desc').fill('QA sample expense');
     await page.locator('#post').click();
-    page.once('dialog', d => d.accept());
     await page.getByRole('button', { name: 'ড্যাশবোর্ড' }).click();
 
     const dashboard = await page.locator('#view').innerText();
