@@ -25,7 +25,7 @@ const fs = require('node:fs');
     await page.getByRole('button', { name: 'নতুন Transaction' }).click();
     await page.locator('#txType').selectOption('expense');
     await page.locator('#cur').selectOption('AED');
-    await page.locator('#dynamic select').selectOption({ label: /QA Test Cash AED/ });
+    await page.locator('#dynamic select').selectOption({ label: 'QA Test Cash AED · AED' });
     await page.locator('#amount').fill('50');
     await page.locator('#desc').fill('QA sample expense');
     await page.locator('#post').click();
