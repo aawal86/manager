@@ -1,0 +1,54 @@
+name: Bank Ledger browser QA
+
+on:
+  push:
+    branches:
+      - feature/personal-bank-ledger
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: npm install --no-save playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local test server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/bank-ledger-http.log 2>&1 &
+          echo $! > /tmp/bank-ledger-http.pid
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/bank-ledger.html > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bank-ledger-http.log
+          exit 1
+
+      - name: Run Bank Ledger browser tests
+        run: node tests/bank-ledger-smoke.cjs
+
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bank-ledger-browser-qa
+          path: artifacts/
+          if-no-files-found: ignore
