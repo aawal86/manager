@@ -19,3 +19,5 @@ jobs:
           node-version: 20
       - name: Run financial core tests
         run: node tests/financial-core.test.cjs
+      - name: Validate unified UI JavaScript syntax
+        run: node tests/unified-html-syntax.test.cjs
