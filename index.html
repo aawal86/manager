@@ -192,10 +192,10 @@ function moduleMetric(key){
  return rows.length+' entries'+(amounts?' · '+amounts:' · No amount yet');
 }
 function accountSum(accounts,c){return accounts.filter(function(a){return a.currency===c}).reduce(function(n,a){return n+bal(a)},0)}
-function liabilityGroup(c,group){return S.accounts.filter(function(a){if(a.type!=='liability'||a.currency!==c)return false;var n=String(a.name||'').toLowerCase();if(group==='split')return /split\\s*credit|installment/.test(n);if(group==='card')return /credit\\s*card|tabby/.test(n);if(group==='other')return !(/split\\s*credit|installment|credit\\s*card|tabby/.test(n));if(group==='tabby')return /tabby/.test(n);return false}).reduce(function(n,a){return n+bal(a)},0)}
+function liabilityGroup(c,group){return S.accounts.filter(function(a){if(a.type!=='liability'||a.currency!==c)return false;var n=String(a.name||'').toLowerCase();if(group==='split')return /split\s*credit|installment/.test(n);if(group==='card')return /credit\s*card|tabby/.test(n);if(group==='other')return !(/split\s*credit|installment|credit\s*card|tabby/.test(n));if(group==='tabby')return /tabby/.test(n);return false}).reduce(function(n,a){return n+bal(a)},0)}
 function dashboard(v){var tx=S.transactions.filter(function(t){return !t.voided}),assets=['AED','BDT'],html='<div class="grid">';
 assets.forEach(function(c){
- var cfa=S.accounts.filter(function(a){return a.type==='asset'&&a.currency===c&&/^investment\\s*\\/\\s*asset\\s*[·:—-]\\s*cfa$/i.test(String(a.name||'').trim())});
+ var cfa=S.accounts.filter(function(a){return a.type==='asset'&&a.currency===c&&/^investment\s*\/\s*asset\s*[·:—-]\s*cfa$/i.test(String(a.name||'').trim())});
  var tabby=liabilityGroup(c,'tabby'),split=liabilityGroup(c,'split'),card=liabilityGroup(c,'card'),other=liabilityGroup(c,'other'),total=sums('liability',c);
  html+='<div class="stat">Usable Assets · '+c+'<b>'+money(sums('asset',c,'usable'),c)+'</b></div>'+
  '<div class="stat">Held Assets · '+c+'<b>'+money(sums('asset',c,'held'),c)+'</b></div>'+
