@@ -58,7 +58,7 @@ A.cfa.forEach(function(x){add(x.acc,x.amt,'BDT',-1,x.date)});
 A.income.forEach(function(x){add(x.acc,x.amt,x.cur,1,x.month)});
 A.loanGiven.forEach(function(x){add(x.acc,x.amt,x.cur,-1,x.date);if(x.returnedOn)add(x.acc,x.amt,x.cur,1,x.returnedOn)});
 A.loanTaken.forEach(function(x){add(x.acc,x.amt,x.cur,1,x.date);if(x.repaidOn)add(x.acc,x.amt,x.cur,-1,x.repaidOn)});
-A.transfer.forEach(function(x){var f=accKey(x.from),to=accKey(x.to),sent=Number(x.amt)||0;if(!f||!to||f===to||!sent||x.date&&String(x.date).slice(0,10)>asOf)return;var received=Number(x.recv)>0?Number(x.recv):(cur(f)===cur(to)?sent:(cur(to)==='AED'?sent/rate:aedToB(sent)));flow[f]-=sent;flow[to]+=received});
+A.transfer.forEach(function(x){var f=accKey(x.from),to=accKey(x.to),sent=Number(x.amt)||0;if(!f||!to||f===to||!sent||x.date&&String(x.date).slice(0,10)>asOf)return;var received=Number(x.recv)>0?Number(x.recv):(cur(f)===cur(to)?sent:(cur(to)==='AED'?sent/rate:sent*rate));if(!(Number(x.recv)>0)&&f==='uae'&&to==='bd')bonusExcluded+=sent*rate*0.025;flow[f]-=sent;flow[to]+=received});
 var base={uae:A.uae.reduce(function(s,x){return s+(Number(x.amt)||0)},0),bd:A.bd.reduce(function(s,x){return s+(Number(x.amt)||0)},0)};
 var totals={uae:base.uae+flow.uae,bd:base.bd+flow.bd};
 var sig=JSON.stringify({asOf:asOf,rate:rate,uae:A.uae,bd:A.bd,totals:totals});
