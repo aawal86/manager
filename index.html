@@ -229,9 +229,33 @@ function moduleMetric(key){
 function accountSum(accounts,c){return accounts.filter(function(a){return a.currency===c}).reduce(function(n,a){return n+bal(a)},0)}
 function liabilityGroup(c,group){return S.accounts.filter(function(a){if(a.type!=='liability'||a.currency!==c)return false;var n=String(a.name||'').toLowerCase();if(group==='split')return /split\s*credit|installment/.test(n);if(group==='card')return /credit\s*card|tabby/.test(n);if(group==='other')return !(/split\s*credit|installment|credit\s*card|tabby/.test(n));if(group==='tabby')return /tabby/.test(n);return false}).reduce(function(n,a){return n+bal(a)},0)}
 function dashboard(v){
-var tx=S.transactions.filter(function(t){return !t.voided}),html='<div class="grid">';
+var tx=S.transactions.filter(function(t){return !t.voided}),html='';
+var modules=[
+ ['income','💰','Income','Salary, business & other income'],
+ ['expense','🧾','Expenses','Daily and personal expenses'],
+ ['transfer','🔄','Fund Transfer','Between accounts and wallets'],
+ ['family','👨‍👩‍👧','Family','Family expenses'],
+ ['mosque','🕌','Mosque','Mosque contributions'],
+ ['cfa','🤝','CFA Contribution','Association contributions'],
+ ['payroll','💼','Salary','Salary entry'],
+ ['card','💳','Credit Card','Purchases and payments'],
+ ['installment','📅','Installments','Installment purchases & payments'],
+ ['loan','🤲','Loans','Given, received & repayments'],
+ ['investment','📈','Investment','Investment and asset purchase'],
+ ['gold','🪙','Gold Asset','Gold and jewellery'],
+ ['cash','👛','Cash / Wallet','Cash movement'],
+ ['zakat','❤️','Zakat','Zakat and charity'],
+ ['accounts','🏦','Accounts','Manage bank, cash and liability accounts'],
+ ['ledger','📚','Central Ledger','All posted transactions'],
+ ['reports','📊','Reports','Financial summaries'],
+ ['settings','🛡️','Backup & Privacy','Export and restore your backup'],
+ ['individual','🧮','Individual Expenses','Separate private expense book']
+];
+html+='<div class="panel module-launcher"><div class="launcher-heading"><div><h2>Finance Modules</h2><p class="muted">Choose a module to manage your personal finances.</p></div><span class="tag">'+modules.length+' modules</span></div><div class="module-grid">';
+modules.forEach(function(m){html+='<button type="button" class="module-card" data-module="'+m[0]+'"><span class="module-icon">'+m[1]+'</span><span class="module-copy"><span class="module-name">'+m[2]+'</span><span class="module-meta">'+(m[0]==='individual'?'Private local records':moduleMetric(m[0]))+'</span></span><span class="module-arrow">›</span></button>'});
+html+='</div></div><div class="grid">';
 function card(label,value){html+='<div class="stat">'+label+'<b>'+value+'</b></div>'}
-function cfaValue(c){var a=S.accounts.filter(function(x){return x.type==='asset'&&x.currency===c&&/^investment\\s*\\/\\s*asset\\s*[·:—-]\\s*cfa$/i.test(String(x.name||'').trim())});return money(accountSum(a,c),c)}
+function cfaValue(c){var a=S.accounts.filter(function(x){return x.type==='asset'&&x.currency===c&&/^investment\s*\/\s*asset\s*[·:—-]\s*cfa$/i.test(String(x.name||'').trim())});return money(accountSum(a,c),c)}
 function liabilityCard(c){var split=liabilityGroup(c,'split'),card=liabilityGroup(c,'card'),other=liabilityGroup(c,'other'),total=sums('liability',c);html+='<div class="stat liability-breakdown">Liabilities · '+c+'<div class="liability-rows"><div><span>Split Credit</span><b>'+money(split,c)+'</b></div><div><span>Credit Card (incl. Tabby)</span><b>'+money(card,c)+'</b></div><div><span>Other Liabilities</span><b>'+money(other,c)+'</b></div><div class="liability-total"><span>Total Liability</span><b>'+money(total,c)+'</b></div></div></div>'}
 card('Usable Assets · BDT',money(sums('asset','BDT','usable'),'BDT'));
 card('Usable Assets · AED',money(sums('asset','AED','usable'),'AED'));
@@ -242,7 +266,10 @@ card('CFA Investment · BDT',cfaValue('BDT'));
 card('Active Transactions',tx.length);
 card('Accounts',S.accounts.length);
 html+='</div><div class="panel"><h3>Account Balances</h3>'+accountTable()+'</div><div class="panel"><h3>Recent Transactions</h3>'+txTable(tx.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,8))+'</div>';
-v.innerHTML=html;Array.prototype.forEach.call(v.querySelectorAll('[data-module]'),function(b){b.onclick=function(){tab=b.dataset.module;render();window.scrollTo({top:0,behavior:'smooth'})}});bindVoid()}
+v.innerHTML=html;
+Array.prototype.forEach.call(v.querySelectorAll('[data-module]'),function(b){b.onclick=function(){tab=b.dataset.module;render();window.scrollTo({top:0,behavior:'smooth'})}});
+bindVoid()
+}
 function accountTable(){return '<div class="scroll"><table><thead><tr><th>Account</th><th>Type</th><th>Class</th><th>Currency</th><th class="right">Balance</th></tr></thead><tbody>'+S.accounts.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.type+'</td><td>'+a.kind+'</td><td>'+a.currency+'</td><td class="right">'+money(bal(a),a.currency)+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function accountView(v){v.innerHTML='<div class="panel"><h2>Accounts & Opening Balances</h2><p class="muted">Create Bank, Cash, Wallet, Credit Card, Loan, Investment, and other accounts here. The opening balance is the starting snapshot for this ledger; do not enter earlier transactions again.</p>'+accountTable()+'</div><div class="panel"><h3>Create New Account</h3><div class="formgrid">'+field('aname','Account Name','<input id="aname" placeholder="e.g. Emirates NBD Savings">')+field('atype','Account Type','<select id="atype"><option value="asset">Asset / Bank / Cash</option><option value="liability">Liability / Credit Card / Loan</option><option value="equity">Equity</option></select>')+field('acur','Currency','<select id="acur"><option>AED</option><option>BDT</option></select>')+field('akind','Fund Class','<select id="akind"><option value="usable">Usable</option><option value="held">Held</option></select>')+field('aopen','Opening Balance','<input id="aopen" type="number" step=".01" value="0">')+'</div><button class="btn primary" id="addAccount">Save Account</button></div>';$('addAccount').onclick=function(){try{var n=$('aname').value.trim();if(!n)throw Error('Enter an account name.');addAccount(n,$('atype').value,$('acur').value,$('aopen').value,$('akind').value);save();render()}catch(e){alert(e.message)}}}
 var configs={
@@ -302,7 +329,7 @@ function individualExpenses(v){
   var saved=data.reports.slice().sort(function(a,b){return b.month.localeCompare(a.month)}).map(function(r){var vals=Object.keys(r.totals).map(function(c){return fmtI(r.totals[c],c)}).join(' · ');return '<tr><td>'+escI(r.month)+'</td><td>'+escI(vals||'0.00')+'</td><td>'+escI(new Date(r.savedAt).toLocaleString())+'</td></tr>'}).join('');
   v.innerHTML='<div class="panel"><h2>Individual Expenses</h2><p class="muted">Private daily expense book. This tab uses its own browser storage and does not post to or read from the Central Ledger, Accounts, Dashboard, or other Finance Modules.</p><div class="formgrid">'+field('ixDate','Date','<input id="ixDate" type="date" value="'+today()+'">')+field('ixCat','Category','<select id="ixCat"><option>Food & Groceries</option><option>Transport</option><option>Shopping</option><option>Health</option><option>Family</option><option>Personal</option><option>Utilities</option><option>Other</option></select>')+field('ixAmount','Amount','<input id="ixAmount" type="number" min=".01" step=".01" placeholder="0.00">')+field('ixCurrency','Currency','<select id="ixCurrency"><option>AED</option><option>BDT</option></select>')+field('ixDesc','Description','<input id="ixDesc" maxlength="180" placeholder="Optional details">')+'</div><button class="btn primary" id="ixAdd">Add Personal Expense</button></div><div class="panel"><div class="row" style="justify-content:space-between"><h3>Monthly Report</h3>'+field('ixMonth','Select Month','<input id="ixMonth" type="month" value="'+month+'">')+'</div><div class="grid">'+sumHtml+'</div><h3>Category Breakdown</h3><div class="scroll"><table><thead><tr><th>Category</th><th>Currency</th><th class="right">Total</th></tr></thead><tbody>'+(catHtml||'<tr><td colspan="3">No expenses for this month.</td></tr>')+'</tbody></table></div><button class="btn primary" id="ixSaveReport">Save Monthly Report</button></div><div class="panel"><h3>Entries · '+escI(month)+'</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody>'+(rows.map(function(x){return '<tr><td>'+escI(x.date)+'</td><td>'+escI(x.category)+'</td><td>'+escI(x.description||'—')+'</td><td>'+fmtI(x.amount,x.currency)+'</td></tr>'}).join('')||'<tr><td colspan="4">No entries for this month.</td></tr>')+'</tbody></table></div></div><div class="panel"><h3>Saved Monthly Reports</h3><div class="scroll"><table><thead><tr><th>Month</th><th>Saved Totals</th><th>Saved At</th></tr></thead><tbody>'+(saved||'<tr><td colspan="3">No saved reports yet.</td></tr>')+'</tbody></table></div></div>';
   $('ixAdd').onclick=function(){var date=$('ixDate').value,amount=Number($('ixAmount').value);if(!date||!(amount>0)){alert('Enter a date and an amount greater than zero.');return}data.entries.push({id:'ix_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),date:date,category:$('ixCat').value,amount:amount,currency:$('ixCurrency').value,description:$('ixDesc').value.trim()});persist();render()};
-  $('ixMonth').onchange=function(){if(/^\\d{4}-\\d{2}$/.test(this.value)){month=this.value;render()}};
+  $('ixMonth').onchange=function(){if(/^[0-9]{4}-[0-9]{2}$/.test(this.value)){month=this.value;render()}};
   $('ixSaveReport').onclick=function(){var current=data.entries.filter(function(x){return x.date.slice(0,7)===month}),snap={month:month,totals:totals(current),categories:{},entryCount:current.length,savedAt:new Date().toISOString()};current.forEach(function(x){var k=x.category+'|'+x.currency;snap.categories[k]=(snap.categories[k]||0)+Number(x.amount)});var at=data.reports.findIndex(function(x){return x.month===month});if(at>=0)data.reports[at]=snap;else data.reports.push(snap);persist();alert('Monthly report saved in Individual Expenses only.');render()};
  }
  render();
