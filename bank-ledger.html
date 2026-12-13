@@ -3,7 +3,7 @@
 <style>
 :root{--bg:#f2f6f4;--panel:#fff;--ink:#14231f;--muted:#64756e;--line:#dce7e2;--accent:#087b70;--soft:#e6f4ef;--red:#c43b50;--green:#087d50}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,"Noto Sans Bengali",sans-serif}header{background:linear-gradient(120deg,#064e3b,#0b8175);color:white;padding:18px max(16px,calc((100% - 1100px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:21px;margin:0}main{max-width:1100px;margin:auto;padding:16px}.tabs,.row{display:flex;gap:8px;flex-wrap:wrap}.tabs{padding:12px max(16px,calc((100% - 1100px)/2));background:var(--panel);border-bottom:1px solid var(--line)}button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button.active{background:var(--soft);border-color:var(--accent)}button.danger{color:var(--red)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}.metric small,.muted{color:var(--muted)}.metric strong{display:block;font-size:22px;margin-top:7px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;color:var(--muted)}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted)}.right{text-align:right}.positive{color:var(--green)}.negative{color:var(--red)}.notice{padding:12px;border-radius:9px;background:var(--soft);margin:10px 0}.hidden{display:none!important}.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:14px}.modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}.empty{padding:20px;text-align:center;color:var(--muted)}@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1714;--panel:#14231e;--ink:#e8f2ed;--muted:#a1b4aa;--line:#2c4038;--accent:#50c5ad;--soft:#1d3b32;--green:#60d6a0;--red:#ff8190}}@media(max-width:540px){main{padding:11px}}
 </style></head><body>
-<header><div><h1>🏦 Personal Bank Ledger</h1><small>UAE · Bangladesh · AED · BDT</small></div><div class="row"><button id="backup">JSON Backup</button><button id="restore">Restore</button><input id="file" type="file" accept="application/json" class="hidden"></div></header>
+<header><div><h1>🏦 Personal Bank Ledger</h1><small>UAE · Bangladesh · AED · BDT</small></div><div class="row"><button id="legacyImport">Import old Finance Backup</button><input id="legacyFile" type="file" accept="application/json" class="hidden"><button id="backup">JSON Backup</button><button id="restore">Restore</button><input id="file" type="file" accept="application/json" class="hidden"></div></header>
 <nav class="tabs" id="tabs"><button data-view="overview" class="active">সারসংক্ষেপ</button><button data-view="accounts">Bank Accounts</button><button data-view="transactions">Transactions</button><button data-view="statements">Statements</button></nav><main id="app"></main><div id="modal" class="hidden"></div>
 <script>
 (function(){
@@ -36,9 +36,58 @@ function filter(){var id=el('#fa').value,from=el('#ff').value,to=el('#ft').value
 function csv(name,rows){var text='date,account,currency,type,amount,description,reference\r\n'+rows.map(function(x){var a=acc(x.accountId),v=[x.date,a?a.name:'',a?a.currency:'',x.type,x.amount,x.description,x.reference];return v.map(function(s){return '"'+String(s||'').replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');var blob=new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 function exportMonth(){var m=el('#month').value;csv('bank-ledger-'+m+'.csv',state.transactions.filter(function(x){return x.date.slice(0,7)===m}))}
 function bind(){var b=el('#addAccount');if(b)b.onclick=accountForm;b=el('#addTx');if(b)b.onclick=txForm;document.querySelectorAll('[data-ledger]').forEach(function(x){x.onclick=function(){view='transactions';render();el('#fa').value=x.dataset.ledger;filter()}});document.querySelectorAll('[data-del]').forEach(function(x){x.onclick=function(){var tx=state.transactions.filter(function(z){return z.id===x.dataset.del})[0];if(!tx||!confirm('Delete transaction?'))return;if(tx.transferId)state.transactions=state.transactions.filter(function(z){return z.transferId!==tx.transferId});else state.transactions=state.transactions.filter(function(z){return z.id!==tx.id});save();render()}})}
+
+function legacyPreview(src,fileName){
+var keys=['uae','bd','daily','family','mosque','cc','split','inv','cfa','income','loanGiven','loanTaken','transfer'];
+var A={};keys.forEach(function(k){A[k]=Array.isArray(src[k])?src[k]:[]});
+var rate=Number(src.rate)||33.5,asOf=today(),flow={uae:0,bd:0};
+function accKey(v){return v==='UAE ব্যাংক'?'uae':v==='BD ব্যাংক'?'bd':null}
+function cur(k){return k==='uae'?'AED':'BDT'}
+function toA(n,c){return c==='AED'?Number(n||0):Number(n||0)/rate}
+function toB(n,c){return c==='AED'?Number(n||0)*rate:Number(n||0)}
+function aedToB(n){return Number(n||0)*rate*1.025}
+function add(v,n,c,sgn,date){var k=accKey(v);if(!k||date&&String(date).slice(0,10)>asOf)return;flow[k]+=sgn*(k==='uae'?toA(n,c):toB(n,c))}
+function dueList(x){var n=Number(x.months)||0;if(!x.start||n<=0)return[];var p=String(x.start).split('-'),y=Number(p[0]),mo=Number(p[1]),d=Number(p[2])||1,out=[];for(var i=0;i<n;i++){var idx=y*12+(mo-1)+i,yy=Math.floor(idx/12),mm=idx%12+1,last=new Date(yy,mm,0).getDate();out.push({key:yy+'-'+String(mm).padStart(2,'0'),date:yy+'-'+String(mm).padStart(2,'0')+'-'+String(Math.min(d,last)).padStart(2,'0'),amt:(Number(x.amt)||0)/n})}return out}
+A.daily.forEach(function(x){add(x.acc,x.amt,x.cur,-1,x.date)});
+A.family.forEach(function(x){add(x.acc,x.amt,'BDT',-1,x.date)});
+A.mosque.forEach(function(x){add(x.acc,x.amt,'BDT',-1,x.date)});
+A.cc.forEach(function(x){if(x.paid==='পরিশোধিত')add(x.acc,x.amt,x.cur,-1)});
+A.split.forEach(function(x){dueList(x).forEach(function(d){if(x.paid&&x.paid[d.key])add(x.acc,d.amt,x.cur,-1,d.date)})});
+A.inv.forEach(function(x){add(x.acc,x.cost,x.cur,-1)});
+A.cfa.forEach(function(x){add(x.acc,x.amt,'BDT',-1,x.date)});
+A.income.forEach(function(x){add(x.acc,x.amt,x.cur,1,x.month)});
+A.loanGiven.forEach(function(x){add(x.acc,x.amt,x.cur,-1,x.date);if(x.returnedOn)add(x.acc,x.amt,x.cur,1,x.returnedOn)});
+A.loanTaken.forEach(function(x){add(x.acc,x.amt,x.cur,1,x.date);if(x.repaidOn)add(x.acc,x.amt,x.cur,-1,x.repaidOn)});
+A.transfer.forEach(function(x){var f=accKey(x.from),to=accKey(x.to),sent=Number(x.amt)||0;if(!f||!to||f===to||!sent||x.date&&String(x.date).slice(0,10)>asOf)return;var received=Number(x.recv)>0?Number(x.recv):(cur(f)===cur(to)?sent:(cur(to)==='AED'?sent/rate:aedToB(sent)));flow[f]-=sent;flow[to]+=received});
+var base={uae:A.uae.reduce(function(s,x){return s+(Number(x.amt)||0)},0),bd:A.bd.reduce(function(s,x){return s+(Number(x.amt)||0)},0)};
+var totals={uae:base.uae+flow.uae,bd:base.bd+flow.bd};
+var sig=JSON.stringify({asOf:asOf,rate:rate,uae:A.uae,bd:A.bd,totals:totals});
+var hash=0;for(var j=0;j<sig.length;j++)hash=((hash<<5)-hash+sig.charCodeAt(j))|0;
+return {date:asOf,rate:rate,base:base,flow:flow,totals:totals,source:{uae:A.uae.map(function(x){return{name:x.name||'Unnamed',opening:Number(x.amt)||0}}),bd:A.bd.map(function(x){return{name:x.name||'Unnamed',kind:x.kind||'usable',opening:Number(x.amt)||0}})},signature:'legacy_'+Math.abs(hash).toString(36),fileName:fileName||'Finance Manager backup'};
+}
+function showLegacyPreview(p){
+var names=function(xs){return xs.length?xs.map(function(x){return esc(x.name)+' · '+money(x.opening,xs===p.source.uae?'AED':'BDT')}).join('<br>'):'No existing accounts found'};
+var html='<h2>Legacy Finance Manager Migration</h2><div class="notice">Preview only. Nothing is imported until you confirm. Historical source records remain unchanged in the old Finance Manager backup.</div><p><b>Backup:</b> '+esc(p.fileName)+'<br><b>Migration date:</b> '+p.date+'<br><b>Exchange rate used:</b> '+p.rate+'</p><div class="grid"><div class="card"><small>UAE · AED</small><h2>'+money(p.totals.uae,'AED')+'</h2><small>Legacy opening sum: '+money(p.base.uae,'AED')+'<br>Net legacy activity: '+money(p.flow.uae,'AED')+'</small></div><div class="card"><small>Bangladesh · BDT</small><h2>'+money(p.totals.bd,'BDT')+'</h2><small>Legacy opening sum: '+money(p.base.bd,'BDT')+'<br>Net legacy activity: '+money(p.flow.bd,'BDT')+'</small></div></div><h3>Source account records</h3><p>'+names(p.source.uae)+'</p><p>'+names(p.source.bd)+'</p><div class="notice">The previous app tracked many payments against a country-level bank category, not a specific bank account. To avoid inventing account attribution, this migration creates one consolidated legacy account per currency. You can add your individual bank accounts after checking the bank statements.</div><div class="row"><button class="primary" id="confirmLegacy">Confirm migration</button><button data-close>Cancel</button></div>';
+modal(html);
+el('#confirmLegacy').onclick=function(){
+if(state.accounts.length||state.transactions.length){alert('Migration stopped: this new Ledger already contains accounts or transactions. Export a backup and clear/review this ledger before importing to avoid duplicate data.');return}
+if(state.migrations&&state.migrations.some(function(x){return x.signature===p.signature})){alert('This backup has already been migrated.');return}
+var created=[];
+if(p.source.uae.length)created.push({id:uid(),name:'Legacy UAE Bank (combined)',country:'UAE',currency:'AED',kind:'usable',openingDate:p.date,opening:p.totals.uae,legacySourceAccounts:p.source.uae,legacyMigration:p.signature});
+if(p.source.bd.length)created.push({id:uid(),name:'Legacy Bangladesh Bank (combined)',country:'Bangladesh',currency:'BDT',kind:'usable',openingDate:p.date,opening:p.totals.bd,legacySourceAccounts:p.source.bd,legacyMigration:p.signature});
+state.accounts=state.accounts.concat(created);
+state.migrations=state.migrations||[];
+state.migrations.push({signature:p.signature,date:p.date,fileName:p.fileName,rate:p.rate,accounts:p.source,legacyOpeningSums:p.base,legacyNetActivity:p.flow,migratedBalances:p.totals,method:'Opening balance snapshot; historical source transactions retained in original Finance Manager'});
+save();close();render();
+alert('Migration completed in this browser. Check the new combined balances against your latest bank statements before entering new transactions.');
+};
+}
+
 el('#tabs').onclick=function(e){var b=e.target.closest('[data-view]');if(b){view=b.dataset.view;render()}};
 el('#backup').onclick=function(){var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='bank-ledger-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url)};
-el('#restore').onclick=function(){el('#file').click()};el('#file').onchange=async function(e){var f=e.target.files[0];if(!f)return;try{var d=JSON.parse(await f.text());if(!Array.isArray(d.accounts)||!Array.isArray(d.transactions))throw Error('Invalid backup');if(confirm('Replace this separate Bank Ledger data?')){state=d;save();render()}}catch(err){alert('Restore failed: '+err.message)}e.target.value=''};
+el('#restore').onclick=function(){el('#file').click()};
+el('#legacyImport').onclick=function(){el('#legacyFile').click()};
+el('#legacyFile').onchange=async function(e){var f=e.target.files[0];if(!f)return;try{var src=JSON.parse(await f.text());if(!src||typeof src!=='object'||(!Array.isArray(src.uae)&&!Array.isArray(src.bd)))throw Error('This does not look like a Finance Manager JSON backup.');var p=legacyPreview(src,f.name);showLegacyPreview(p)}catch(err){alert('Migration preview failed: '+err.message)}e.target.value=''};el('#file').onchange=async function(e){var f=e.target.files[0];if(!f)return;try{var d=JSON.parse(await f.text());if(!Array.isArray(d.accounts)||!Array.isArray(d.transactions))throw Error('Invalid backup');if(confirm('Replace this separate Bank Ledger data?')){state=d;save();render()}}catch(err){alert('Restore failed: '+err.message)}e.target.value=''};
 render();
 })();
 </script></body></html>
