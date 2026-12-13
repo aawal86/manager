@@ -66,6 +66,21 @@
     assert(!tx.voided,'Transaction already voided');
     tx.voided=true;tx.voidReason=String(reason||'Voided');tx.voidedAt=new Date().toISOString();
   }
+  function postMappedLegacy(state,spec){
+    assert(spec&&typeof spec.externalId==='string'&&spec.externalId,'Legacy externalId is required');
+    const prior=state.transactions.find(t=>t.externalId===spec.externalId);
+    if(prior)return {id:prior.id,duplicate:true};
+    const debit=state.accounts.find(a=>a.id===spec.debitAccountId);
+    const credit=state.accounts.find(a=>a.id===spec.creditAccountId);
+    assert(debit&&credit,'Legacy account mapping is incomplete');
+    assert(debit.id!==credit.id,'Legacy debit and credit accounts must differ');
+    assert(debit.currency===credit.currency,'Legacy entry must be same-currency; use FX clearing for cross-currency transfers');
+    const amount=round(num(spec.amount));
+    assert(amount>0,'Legacy amount must be positive');
+    const tx={id:String(spec.id||('legacy_'+fingerprint(spec.externalId))),externalId:spec.externalId,date:spec.date,kind:'legacy_mapped',module:String(spec.module||'Legacy Entry'),description:String(spec.description||''),amount,currency:debit.currency,source:'legacy-ui',postings:[{accountId:debit.id,side:'debit',amount},{accountId:credit.id,side:'credit',amount}]};
+    post(state,tx);
+    return {id:tx.id,duplicate:false};
+  }
   function stableStringify(v){
     if(v===null||typeof v!=='object')return JSON.stringify(v);
     if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
@@ -95,7 +110,7 @@
   function verifySnapshot(snapshot,expectedFingerprint){
     return !!snapshot&&fingerprint(snapshot)===expectedFingerprint;
   }
-  const api={VERSION,createState,addAccount,post,balance,voidTransaction,validateTransaction,legacyPreview,fingerprint,verifySnapshot,stableStringify,round};
+  const api={VERSION,createState,addAccount,post,postMappedLegacy,balance,voidTransaction,validateTransaction,legacyPreview,fingerprint,verifySnapshot,stableStringify,round};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.CFAFinancialCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
