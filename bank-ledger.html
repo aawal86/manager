@@ -40,7 +40,7 @@ function bind(){var b=el('#addAccount');if(b)b.onclick=accountForm;b=el('#addTx'
 function legacyPreview(src,fileName){
 var keys=['uae','bd','daily','family','mosque','cc','split','inv','cfa','income','loanGiven','loanTaken','transfer'];
 var A={};keys.forEach(function(k){A[k]=Array.isArray(src[k])?src[k]:[]});
-var rate=Number(src.rate)||33.5,asOf=today(),flow={uae:0,bd:0};
+var rate=Number(src.rate)||33.5,asOf=today(),flow={uae:0,bd:0},bonusExcluded=0;
 function accKey(v){return v==='UAE ব্যাংক'?'uae':v==='BD ব্যাংক'?'bd':null}
 function cur(k){return k==='uae'?'AED':'BDT'}
 function toA(n,c){return c==='AED'?Number(n||0):Number(n||0)/rate}
@@ -63,11 +63,11 @@ var base={uae:A.uae.reduce(function(s,x){return s+(Number(x.amt)||0)},0),bd:A.bd
 var totals={uae:base.uae+flow.uae,bd:base.bd+flow.bd};
 var sig=JSON.stringify({asOf:asOf,rate:rate,uae:A.uae,bd:A.bd,totals:totals});
 var hash=0;for(var j=0;j<sig.length;j++)hash=((hash<<5)-hash+sig.charCodeAt(j))|0;
-return {date:asOf,rate:rate,base:base,flow:flow,totals:totals,source:{uae:A.uae.map(function(x){return{name:x.name||'Unnamed',opening:Number(x.amt)||0}}),bd:A.bd.map(function(x){return{name:x.name||'Unnamed',kind:x.kind||'usable',opening:Number(x.amt)||0}})},signature:'legacy_'+Math.abs(hash).toString(36),fileName:fileName||'Finance Manager backup'};
+return {date:asOf,rate:rate,base:base,flow:flow,totals:totals,bonusExcluded:bonusExcluded,source:{uae:A.uae.map(function(x){return{name:x.name||'Unnamed',opening:Number(x.amt)||0}}),bd:A.bd.map(function(x){return{name:x.name||'Unnamed',kind:x.kind||'usable',opening:Number(x.amt)||0}})},signature:'legacy_'+Math.abs(hash).toString(36),fileName:fileName||'Finance Manager backup'};
 }
 function showLegacyPreview(p){
 var names=function(xs){return xs.length?xs.map(function(x){return esc(x.name)+' · '+money(x.opening,xs===p.source.uae?'AED':'BDT')}).join('<br>'):'No existing accounts found'};
-var html='<h2>Legacy Finance Manager Migration</h2><div class="notice">Preview only. Nothing is imported until you confirm. Historical source records remain unchanged in the old Finance Manager backup.</div><p><b>Backup:</b> '+esc(p.fileName)+'<br><b>Migration date:</b> '+p.date+'<br><b>Exchange rate used:</b> '+p.rate+'</p><div class="grid"><div class="card"><small>UAE · AED</small><h2>'+money(p.totals.uae,'AED')+'</h2><small>Legacy opening sum: '+money(p.base.uae,'AED')+'<br>Net legacy activity: '+money(p.flow.uae,'AED')+'</small></div><div class="card"><small>Bangladesh · BDT</small><h2>'+money(p.totals.bd,'BDT')+'</h2><small>Legacy opening sum: '+money(p.base.bd,'BDT')+'<br>Net legacy activity: '+money(p.flow.bd,'BDT')+'</small></div></div><h3>Source account records</h3><p>'+names(p.source.uae)+'</p><p>'+names(p.source.bd)+'</p><div class="notice">The previous app tracked many payments against a country-level bank category, not a specific bank account. To avoid inventing account attribution, this migration creates one consolidated legacy account per currency. You can add your individual bank accounts after checking the bank statements.</div><div class="row"><button class="primary" id="confirmLegacy">Confirm migration</button><button data-close>Cancel</button></div>';
+var html='<h2>Legacy Finance Manager Migration</h2><div class="notice">Preview only. Nothing is imported until you confirm. Historical source records remain unchanged in the old Finance Manager backup.</div><p><b>Backup:</b> '+esc(p.fileName)+'<br><b>Migration date:</b> '+p.date+'<br><b>Exchange rate used:</b> '+p.rate+'</p><div class="grid"><div class="card"><small>UAE · AED</small><h2>'+money(p.totals.uae,'AED')+'</h2><small>Legacy opening sum: '+money(p.base.uae,'AED')+'<br>Net legacy activity: '+money(p.flow.uae,'AED')+'</small></div><div class="card"><small>Bangladesh · BDT</small><h2>'+money(p.totals.bd,'BDT')+'</h2><small>Legacy opening sum: '+money(p.base.bd,'BDT')+'<br>Net legacy activity: '+money(p.flow.bd,'BDT')+'</small></div></div><h3>Source account records</h3><p>'+names(p.source.uae)+'</p><p>'+names(p.source.bd)+'</p><div class="notice">The old app may include a 2.5% remittance incentive in AED-to-BDT auto-conversions when no received amount was entered. This migration excludes the estimated bonus from actual bank balances (excluded estimate: '+money(p.bonusExcluded,'BDT')+'). Verify actual credited amounts against your bank statement. The previous app tracked many payments against a country-level bank category, not a specific bank account. To avoid inventing account attribution, this migration creates one consolidated legacy account per currency. You can add individual bank accounts after checking statements.</div><div class="row"><button class="primary" id="confirmLegacy">Confirm migration</button><button data-close>Cancel</button></div>';
 modal(html);
 el('#confirmLegacy').onclick=function(){
 if(state.accounts.length||state.transactions.length){alert('Migration stopped: this new Ledger already contains accounts or transactions. Export a backup and clear/review this ledger before importing to avoid duplicate data.');return}
@@ -77,7 +77,7 @@ if(p.source.uae.length||Math.abs(p.totals.uae)>0.000001)created.push({id:uid(),n
 if(p.source.bd.length||Math.abs(p.totals.bd)>0.000001)created.push({id:uid(),name:'Legacy Bangladesh Bank (combined)',country:'Bangladesh',currency:'BDT',kind:'usable',openingDate:p.date,opening:p.totals.bd,legacySourceAccounts:p.source.bd,legacyMigration:p.signature});
 state.accounts=state.accounts.concat(created);
 state.migrations=state.migrations||[];
-state.migrations.push({signature:p.signature,date:p.date,fileName:p.fileName,rate:p.rate,accounts:p.source,legacyOpeningSums:p.base,legacyNetActivity:p.flow,migratedBalances:p.totals,method:'Opening balance snapshot; historical source transactions retained in original Finance Manager'});
+state.migrations.push({signature:p.signature,date:p.date,fileName:p.fileName,rate:p.rate,accounts:p.source,legacyOpeningSums:p.base,legacyNetActivity:p.flow,remittanceBonusExcluded:p.bonusExcluded,migratedBalances:p.totals,method:'Opening balance snapshot; historical source transactions retained in original Finance Manager'});
 save();close();render();
 alert('Migration completed in this browser. Check the new combined balances against your latest bank statements before entering new transactions.');
 };
