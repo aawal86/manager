@@ -14,16 +14,17 @@ const fs = require('node:fs');
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'networkidle' });
 
-    // Verify the complete All Sections popup is positioned within the mobile viewport.
-    await page.getByRole('button', { name: /All Sections/ }).click();
+    // Verify the More menu is positioned within the mobile viewport; the top All Sections control is intentionally removed.
+    if (await page.getByRole('button', { name: /All Sections/ }).count()) throw new Error('Removed All Sections control is still visible.');
+    await page.locator('#mobileDock [data-dock="more"]').click();
     const menu = page.locator('#tabMenu');
     await menu.waitFor({ state: 'visible' });
     const menuMetrics = await menu.evaluate(el => {
       const r = el.getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, height: r.height, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, items: el.querySelectorAll('[role="menuitem"]').length };
     });
-    if (menuMetrics.top < 0 || menuMetrics.bottom > 844 || menuMetrics.items !== 20 || menuMetrics.scrollHeight > menuMetrics.clientHeight + 2) {
-      throw new Error('All Sections menu is clipped or internally scrollable on mobile: ' + JSON.stringify(menuMetrics));
+    if (menuMetrics.top < 0 || menuMetrics.bottom > 844 || menuMetrics.items !== 21 || menuMetrics.scrollHeight > menuMetrics.clientHeight + 2) {
+      throw new Error('More menu is clipped or internally scrollable on mobile: ' + JSON.stringify(menuMetrics));
     }
     await page.getByRole('menuitem', { name: 'Accounts', exact: true }).click();
 
