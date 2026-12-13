@@ -188,6 +188,8 @@ if(!C){C={
  voidTransaction:function(state,id,reason){var t=state.transactions.find(function(x){return x.id===id});if(!t)throw Error('Transaction not found');if(t.voided)throw Error('Transaction already voided');t.voided=true;t.voidReason=String(reason||'Voided');t.voidedAt=new Date().toISOString()},
  unvoidTransaction:function(state,id){var t=state.transactions.find(function(x){return x.id===id});if(!t)throw Error('Transaction not found');if(!t.voided)throw Error('Transaction is not voided');t.voided=false}
 };window.CFAFinancialCore=C;}
+/* Compatibility guard: older cached core scripts may not expose Unvoid yet. */
+if(typeof C.unvoidTransaction!=='function'){C.unvoidTransaction=function(state,id){var t=state.transactions.find(function(x){return x.id===id});if(!t)throw Error('Transaction not found');if(!t.voided)throw Error('Transaction is not voided');t.voided=false;};}
 var S=load(),tab='dash',preset={type:'expense',module:'Daily Expense'};
 function fresh(){return {version:2,accounts:[],transactions:[],createdAt:new Date().toISOString(),rate:33.5}}
 function load(){try{var x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.version===2?x:fresh()}catch(e){return fresh()}}
