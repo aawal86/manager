@@ -57,3 +57,12 @@ One logical entry creates one central transaction with balanced postings. Every 
 - Credit-card and loan liability accounts should be created in Accounts before recording those transactions if they are not present in the source backup.
 - Reconcile imported opening balances against current bank statements before relying on them as a live balance. Cross-currency clearing accounts expose the two currency legs separately; any exchange fee or bonus must be entered explicitly as its own transaction.
 - No merge or deployment has been performed.
+
+
+## Additional unified entry workflows
+- Income now captures a source category (salary, business/profit, tips, gift, other).
+- Expense entry has dedicated module categories for daily, family, mosque, CFA contribution, payroll/salary, zakat, investment fees and other expenses.
+- Split purchase creates a dedicated expense posting and installment liability; installment payments debit that liability and credit the selected bank/cash account.
+- Held-to-usable movement is available only as a separately named, explicit reclassification transaction; held accounts are not selectable as ordinary payment sources.
+- Cash wallets and other asset accounts can be created in Accounts; investment and loan accounts are created from their respective transaction workflows.
+- Inline browser JavaScript syntax is checked by `tests/unified-html-syntax.test.cjs` in CI in addition to the ledger unit tests.
