@@ -15,21 +15,21 @@ const fs = require('node:fs');
     await page.reload({ waitUntil: 'networkidle' });
 
     // Create an opening asset account, then post an expense from the common transaction UI.
-    await page.getByRole('button', { name: 'Accounts' }).click();
+    await page.getByRole('button', { name: 'Accounts', exact: true }).click();
     await page.locator('#aname').fill('QA Test Cash AED');
     await page.locator('#atype').selectOption('asset');
     await page.locator('#acur').selectOption('AED');
     await page.locator('#akind').selectOption('usable');
     await page.locator('#aopen').fill('1000');
     await page.locator('#addAccount').click();
-    await page.getByRole('button', { name: 'নতুন Transaction' }).click();
+    await page.getByRole('button', { name: 'New Transaction', exact: true }).click();
     await page.locator('#txType').selectOption('expense');
     await page.locator('#cur').selectOption('AED');
     await page.locator('#dynamic select').selectOption({ label: 'QA Test Cash AED · AED' });
     await page.locator('#amount').fill('50');
     await page.locator('#desc').fill('QA sample expense');
     await page.locator('#post').click();
-    await page.getByRole('button', { name: 'ড্যাশবোর্ড' }).click();
+    await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
 
     const dashboard = await page.locator('#view').innerText();
     if (!dashboard.includes('QA Test Cash AED') || !dashboard.includes('950.00 AED')) {
