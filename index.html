@@ -141,8 +141,36 @@ html{scroll-behavior:smooth}body{min-width:320px}main{width:min(100%,1280px)}.ta
  a{color:inherit!important;text-decoration:none!important}
  input,select,textarea{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
 }
+
+/* Resilient navigation and compact, touch-friendly header actions */
+.site-header{min-width:0}
+.site-header .header-actions{min-width:0;gap:8px}
+.site-header .header-actions .btn{flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:8px!important;border-radius:13px}
+.site-header .header-actions .btn .action-icon{width:26px;height:26px;font-size:18px}
+#tabs{display:flex!important;flex-wrap:nowrap!important;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tabs::-webkit-scrollbar{display:none}
+.tabbar{min-width:0;width:100%}
+.tabbar .tabs{min-width:0;max-width:100%;overscroll-behavior-x:contain}
+@media(max-width:760px){
+ .site-header{grid-template-columns:minmax(0,1fr);padding:14px 12px;gap:10px}
+ .site-header .brand{grid-column:1;flex-direction:row;justify-content:center;gap:9px}
+ .site-header .brand-mark{width:36px;height:36px;flex-basis:36px;border-radius:11px}
+ .site-header .brand h1{font-size:19px}
+ .site-header .brand small{font-size:10px;margin-top:3px}
+ .site-header .header-actions{grid-column:1;justify-self:center;width:auto;justify-content:center;gap:9px}
+ .site-header .header-actions .btn{flex:0 0 44px;max-width:none}
+ .tabbar{margin:0 -10px;padding:7px 10px;gap:0}
+ .tabbar .tabs{padding:8px 2px 10px;gap:6px}
+ .tabbar .tabs button{flex:0 0 auto;min-height:40px;padding:9px 11px;font-size:12px}
+}
+@media(max-width:360px){
+ .site-header .brand h1{font-size:17px}
+ .site-header .header-actions{gap:7px}
+ .site-header .header-actions .btn{flex-basis:42px;width:42px;min-width:42px;height:42px}
+}
+
 </style></head><body>
-<header class="site-header"><div class="brand"><div class="brand-mark" aria-label="Personal Finance Manager logo"><img src="https://drive.google.com/uc?export=view&id=1wdhnza5ir-4AoAeeUHigSFDqTyhBRP0u" alt="Personal Finance Manager logo" onerror="this.parentElement.textContent='PF'"></div><div class="brand-copy"><h1>Personal Finance Manager</h1><small>One clear view. Complete control of your finances.</small></div></div><div class="toolbar header-actions"><button class="btn backup-action" id="backup"><span class="action-icon" aria-hidden="true">↓</span><span>Backup Export</span></button><button class="btn restore-action" id="restoreBtn"><span class="action-icon" aria-hidden="true">↥</span><span>Restore Backup</span></button><button class="btn print-action" id="printPage" type="button"><span class="action-icon" aria-hidden="true">▤</span><span>Print / PDF</span></button></div></header>
+<header class="site-header"><div class="brand"><div class="brand-mark" aria-label="Personal Finance Manager logo"><img src="https://drive.google.com/uc?export=view&id=1wdhnza5ir-4AoAeeUHigSFDqTyhBRP0u" alt="Personal Finance Manager logo" onerror="this.parentElement.textContent='PF'"></div><div class="brand-copy"><h1>Personal Finance Manager</h1><small>One clear view. Complete control of your finances.</small></div></div><div class="toolbar header-actions" aria-label="Quick actions"><button class="btn backup-action" id="backup" type="button" aria-label="Export data backup" title="Export data backup"><span class="action-icon" aria-hidden="true">↓</span></button><button class="btn restore-action" id="restoreBtn" type="button" aria-label="Restore data backup" title="Restore data backup"><span class="action-icon" aria-hidden="true">↥</span></button><button class="btn print-action" id="printPage" type="button" aria-label="Print or save as PDF" title="Print or save as PDF"><span class="action-icon" aria-hidden="true">▤</span></button></div></header>
 <main>
 <div class="notice"><b>Fresh Ledger:</b> This version starts with a new Central Ledger. Transactions from older Finance Manager or Bank Ledger versions are not imported automatically. All new entries are recorded in this ledger. Data stays in this browser’s local storage; no financial data is sent to GitHub or a server. Start by creating your Bank, Cash, Credit Card, and Liability accounts.</div>
 <div id="printMeta" class="print-meta" aria-hidden="true"></div><div class="tabbar"><div class="tab-menu" id="tabMenu" role="menu" aria-label="More finance sections"></div><nav class="tabs" id="tabs" aria-label="Finance sections"></nav></div><section id="view"></section><nav id="mobileDock" aria-label="Quick navigation"><button type="button" data-dock="dash"><span class="dock-icon">⌂</span><span>Home</span></button><button type="button" data-dock="entry"><span class="dock-icon">＋</span><span>Add</span></button><button type="button" data-dock="accounts"><span class="dock-icon">▤</span><span>Accounts</span></button><button type="button" data-dock="reports"><span class="dock-icon">▥</span><span>Reports</span></button><button type="button" data-dock="more"><span class="dock-icon">☰</span><span>More</span></button></nav>
@@ -152,6 +180,13 @@ html{scroll-behavior:smooth}body{min-width:320px}main{width:min(100%,1280px)}.ta
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id)},C=window.CFAFinancialCore,KEY='afm_central_ledger_v2';
+/* Navigation and core remain usable even if the separate core script is temporarily unavailable. */
+if(!C){C={
+ balance:function(state,id){var a=state.accounts.find(function(x){return x.id===id});if(!a)return 0;var n=Number(a.openingBalance)||0;state.transactions.forEach(function(t){if(t.voided)return;(t.postings||[]).forEach(function(p){if(p.accountId===id)n+=(p.side===a.normalSide?1:-1)*(Number(p.amount)||0)})});return Math.round((n+Number.EPSILON)*100)/100},
+ addAccount:function(state,a){if(state.accounts.some(function(x){return x.id===a.id}))throw Error('Duplicate account ID');state.accounts.push(a);return a.id},
+ post:function(state,tx){if(state.transactions.some(function(x){return x.id===tx.id}))throw Error('Duplicate transaction ID');var totals={};(tx.postings||[]).forEach(function(p){if(!state.accounts.some(function(a){return a.id===p.accountId}))throw Error('Unknown account');var c=state.accounts.find(function(a){return a.id===p.accountId}).currency;totals[c]=totals[c]||{debit:0,credit:0};totals[c][p.side]+=Number(p.amount)||0});Object.keys(totals).forEach(function(c){if(Math.abs(totals[c].debit-totals[c].credit)>.005)throw Error('Unbalanced '+c+' transaction')});state.transactions.push(tx);return tx.id},
+ voidTransaction:function(state,id,reason){var t=state.transactions.find(function(x){return x.id===id});if(!t)throw Error('Transaction not found');if(t.voided)throw Error('Transaction already voided');t.voided=true;t.voidReason=String(reason||'Voided');t.voidedAt=new Date().toISOString()}
+};window.CFAFinancialCore=C;}
 var S=load(),tab='dash',preset={type:'expense',module:'Daily Expense'};
 function fresh(){return {version:2,accounts:[],transactions:[],createdAt:new Date().toISOString(),rate:33.5}}
 function load(){try{var x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.version===2?x:fresh()}catch(e){return fresh()}}
@@ -280,7 +315,6 @@ function reports(v){var groups={};S.transactions.filter(function(t){return !t.vo
 function settings(v){v.innerHTML='<div class="panel"><h2>Data & Privacy</h2><p>Storage: Browser localStorage · Key: <code>'+KEY+'</code></p><p>This web app does not send financial data to a server or GitHub. Export backups regularly.</p><button class="btn" id="export2">Export Backup</button><button class="btn danger" id="reset" style="margin-left:8px">Reset Fresh Ledger</button><p class="muted">Reset permanently removes all accounts and transactions in this ledger from this browser. Export a backup first.</p></div>';$('export2').onclick=exportBackup;$('reset').onclick=function(){if(confirm('Permanently remove all accounts and transactions in this Central Ledger from this browser?')){S=fresh();save();render()}}}
 function exportBackup(){var blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='central-finance-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url)}
 $('backup').onclick=exportBackup;$('printPage').onclick=function(){var h=$('view').querySelector('h2,h3'),title=h?h.textContent.trim():({dash:'Dashboard',reports:'Reports',ledger:'Central Ledger',accounts:'Accounts',individual:'Individual Expenses',settings:'Backup'}[tab]||'Finance Manager');$('printMeta').innerHTML='<h2>'+esc(title)+'</h2><p>Personal Finance Manager · Generated '+esc(new Date().toLocaleString())+'</p>';window.print()};$('restoreBtn').onclick=function(){$('restoreFile').click()};$('restoreFile').onchange=function(e){var f=e.target.files[0];if(!f)return;var reader=new FileReader();reader.onload=function(){try{var d=JSON.parse(reader.result);if(d.version!==2||!Array.isArray(d.accounts)||!Array.isArray(d.transactions))throw Error('This is not a Central Ledger v2 backup file.');d.accounts.forEach(function(a){if(!a.id||!['AED','BDT'].includes(a.currency))throw Error('Invalid account');});S=d;save();render();alert('Backup restored successfully.')}catch(err){alert('Restore failed: '+err.message)}};reader.readAsText(f);e.target.value=''};
-if(!C){$('view').innerHTML='<div class="notice">Financial Core could not be loaded. financial-core.js must be available on this website.</div>';return}
 render();
 })();
 </script></body></html>
