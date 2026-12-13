@@ -38,7 +38,7 @@ const fs = require('node:fs');
     const ledgerTab = page.getByRole('button', { name: 'Central Ledger' });
     await ledgerTab.click();
     const ledgerText = await page.locator('#view').innerText();
-    if (!ledgerText.includes('QA sample expense') || !ledgerText.includes('Daily Expense')) {
+    if (!ledgerText.includes('QA sample expense') || !ledgerText.includes('General Expense')) {
       throw new Error('Central Ledger did not show the newly posted expense.');
     }
 
