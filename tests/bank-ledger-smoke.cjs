@@ -8,6 +8,8 @@ const path = require('node:path');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
+  // Accept native dialogs consistently; migration may raise a confirmation and a completion alert.
+  page.on('dialog', dialog => dialog.accept());
   page.on('console', message => {
     if (message.type() === 'error') failures.push(message.text());
   });
@@ -35,7 +37,6 @@ const path = require('node:path');
     const fixturePath = path.join(os.tmpdir(), 'bank-ledger-legacy-fixture.json');
     fs.writeFileSync(fixturePath, JSON.stringify(fixture));
 
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#legacyFile').setInputFiles(fixturePath);
     await page.getByRole('heading', { name: 'Legacy Finance Manager Migration' }).waitFor();
     const preview = await page.locator('#modal').innerText();
@@ -43,7 +44,6 @@ const path = require('node:path');
       if (!preview.includes(expected)) throw new Error('Migration preview is missing expected balance: ' + expected);
     }
 
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#confirmLegacy').click();
     await page.locator('#modal').waitFor({ state: 'hidden' });
 
