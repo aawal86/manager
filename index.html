@@ -229,31 +229,7 @@ function moduleMetric(key){
 function accountSum(accounts,c){return accounts.filter(function(a){return a.currency===c}).reduce(function(n,a){return n+bal(a)},0)}
 function liabilityGroup(c,group){return S.accounts.filter(function(a){if(a.type!=='liability'||a.currency!==c)return false;var n=String(a.name||'').toLowerCase();if(group==='split')return /split\s*credit|installment/.test(n);if(group==='card')return /credit\s*card|tabby/.test(n);if(group==='other')return !(/split\s*credit|installment|credit\s*card|tabby/.test(n));if(group==='tabby')return /tabby/.test(n);return false}).reduce(function(n,a){return n+bal(a)},0)}
 function dashboard(v){
-var tx=S.transactions.filter(function(t){return !t.voided}),html='';
-var modules=[
- ['income','💰','Income','Salary, business & other income'],
- ['expense','🧾','Expenses','Daily and personal expenses'],
- ['transfer','🔄','Fund Transfer','Between accounts and wallets'],
- ['family','👨‍👩‍👧','Family','Family expenses'],
- ['mosque','🕌','Mosque','Mosque contributions'],
- ['cfa','🤝','CFA Contribution','Association contributions'],
- ['payroll','💼','Salary','Salary entry'],
- ['card','💳','Credit Card','Purchases and payments'],
- ['installment','📅','Installments','Installment purchases & payments'],
- ['loan','🤲','Loans','Given, received & repayments'],
- ['investment','📈','Investment','Investment and asset purchase'],
- ['gold','🪙','Gold Asset','Gold and jewellery'],
- ['cash','👛','Cash / Wallet','Cash movement'],
- ['zakat','❤️','Zakat','Zakat and charity'],
- ['accounts','🏦','Accounts','Manage bank, cash and liability accounts'],
- ['ledger','📚','Central Ledger','All posted transactions'],
- ['reports','📊','Reports','Financial summaries'],
- ['settings','🛡️','Backup & Privacy','Export and restore your backup'],
- ['individual','🧮','Individual Expenses','Separate private expense book']
-];
-html+='<div class="panel module-launcher"><div class="launcher-heading"><div><h2>Finance Modules</h2><p class="muted">Choose a module to manage your personal finances.</p></div><span class="tag">'+modules.length+' modules</span></div><div class="module-grid">';
-modules.forEach(function(m){html+='<button type="button" class="module-card" data-module="'+m[0]+'"><span class="module-icon">'+m[1]+'</span><span class="module-copy"><span class="module-name">'+m[2]+'</span><span class="module-meta">'+(m[0]==='individual'?'Private local records':moduleMetric(m[0]))+'</span></span><span class="module-arrow">›</span></button>'});
-html+='</div></div><div class="grid">';
+var tx=S.transactions.filter(function(t){return !t.voided}),html='<div class="grid">';
 function card(label,value){html+='<div class="stat">'+label+'<b>'+value+'</b></div>'}
 function cfaValue(c){var a=S.accounts.filter(function(x){return x.type==='asset'&&x.currency===c&&/^investment\s*\/\s*asset\s*[·:—-]\s*cfa$/i.test(String(x.name||'').trim())});return money(accountSum(a,c),c)}
 function liabilityCard(c){var split=liabilityGroup(c,'split'),card=liabilityGroup(c,'card'),other=liabilityGroup(c,'other'),total=sums('liability',c);html+='<div class="stat liability-breakdown">Liabilities · '+c+'<div class="liability-rows"><div><span>Split Credit</span><b>'+money(split,c)+'</b></div><div><span>Credit Card (incl. Tabby)</span><b>'+money(card,c)+'</b></div><div><span>Other Liabilities</span><b>'+money(other,c)+'</b></div><div class="liability-total"><span>Total Liability</span><b>'+money(total,c)+'</b></div></div></div>'}
@@ -267,7 +243,6 @@ card('Active Transactions',tx.length);
 card('Accounts',S.accounts.length);
 html+='</div><div class="panel"><h3>Account Balances</h3>'+accountTable()+'</div><div class="panel"><h3>Recent Transactions</h3>'+txTable(tx.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,8))+'</div>';
 v.innerHTML=html;
-Array.prototype.forEach.call(v.querySelectorAll('[data-module]'),function(b){b.onclick=function(){tab=b.dataset.module;render();window.scrollTo({top:0,behavior:'smooth'})}});
 bindVoid()
 }
 function accountTable(){return '<div class="scroll"><table><thead><tr><th>Account</th><th>Type</th><th>Class</th><th>Currency</th><th class="right">Balance</th></tr></thead><tbody>'+S.accounts.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.type+'</td><td>'+a.kind+'</td><td>'+a.currency+'</td><td class="right">'+money(bal(a),a.currency)+'</td></tr>'}).join('')+'</tbody></table></div>'}
