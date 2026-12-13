@@ -66,6 +66,11 @@
     assert(!tx.voided,'Transaction already voided');
     tx.voided=true;tx.voidReason=String(reason||'Voided');tx.voidedAt=new Date().toISOString();
   }
+  function unvoidTransaction(state,id){
+    const tx=state.transactions.find(x=>x.id===id);assert(tx,'Transaction not found: '+id);
+    assert(!!tx.voided,'Transaction is not voided');
+    tx.voided=false;
+  }
   function postMappedLegacy(state,spec){
     assert(spec&&typeof spec.externalId==='string'&&spec.externalId,'Legacy externalId is required');
     const prior=state.transactions.find(t=>t.externalId===spec.externalId);
@@ -110,7 +115,7 @@
   function verifySnapshot(snapshot,expectedFingerprint){
     return !!snapshot&&fingerprint(snapshot)===expectedFingerprint;
   }
-  const api={VERSION,createState,addAccount,post,postMappedLegacy,balance,voidTransaction,validateTransaction,legacyPreview,fingerprint,verifySnapshot,stableStringify,round};
+  const api={VERSION,createState,addAccount,post,postMappedLegacy,balance,voidTransaction,unvoidTransaction,validateTransaction,legacyPreview,fingerprint,verifySnapshot,stableStringify,round};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.CFAFinancialCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
