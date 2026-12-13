@@ -193,17 +193,20 @@ function moduleMetric(key){
 }
 function accountSum(accounts,c){return accounts.filter(function(a){return a.currency===c}).reduce(function(n,a){return n+bal(a)},0)}
 function liabilityGroup(c,group){return S.accounts.filter(function(a){if(a.type!=='liability'||a.currency!==c)return false;var n=String(a.name||'').toLowerCase();if(group==='split')return /split\s*credit|installment/.test(n);if(group==='card')return /credit\s*card|tabby/.test(n);if(group==='other')return !(/split\s*credit|installment|credit\s*card|tabby/.test(n));if(group==='tabby')return /tabby/.test(n);return false}).reduce(function(n,a){return n+bal(a)},0)}
-function dashboard(v){var tx=S.transactions.filter(function(t){return !t.voided}),assets=['AED','BDT'],html='<div class="grid">';
-assets.forEach(function(c){
- var cfa=S.accounts.filter(function(a){return a.type==='asset'&&a.currency===c&&/^investment\s*\/\s*asset\s*[·:—-]\s*cfa$/i.test(String(a.name||'').trim())});
- var tabby=liabilityGroup(c,'tabby'),split=liabilityGroup(c,'split'),card=liabilityGroup(c,'card'),other=liabilityGroup(c,'other'),total=sums('liability',c);
- html+='<div class="stat">Usable Assets · '+c+'<b>'+money(sums('asset',c,'usable'),c)+'</b></div>'+
- '<div class="stat">Held Assets · '+c+'<b>'+money(sums('asset',c,'held'),c)+'</b></div>'+
- '<div class="stat liability-breakdown">Liabilities · '+c+'<div class="liability-rows"><div><span>Split Credit</span><b>'+money(split,c)+'</b></div><div><span>Credit Card (incl. Tabby)</span><b>'+money(card,c)+'</b></div><div><span>Other Liabilities</span><b>'+money(other,c)+'</b></div><div class="liability-total"><span>Total Liability</span><b>'+money(total,c)+'</b></div></div></div>'+
- '<div class="stat">CFA Investment · '+c+'<b>'+money(accountSum(cfa,c),c)+'</b><small class="stat-note">Asset account category: CFA</small></div>'+
- '<div class="stat">Tabby Credit Card · '+c+'<b>'+money(tabby,c)+'</b><small class="stat-note">Included in Credit Card and Total Liability</small></div>';
-});
-html+='<div class="stat">Active Transactions<b>'+tx.length+'</b></div><div class="stat">Accounts<b>'+S.accounts.length+'</b></div></div><div class="panel"><h3>Account Balances</h3>'+accountTable()+'</div><div class="panel"><h3>Recent Transactions</h3>'+txTable(tx.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,8))+'</div>';
+function dashboard(v){
+var tx=S.transactions.filter(function(t){return !t.voided}),html='<div class="grid">';
+function card(label,value){html+='<div class="stat">'+label+'<b>'+value+'</b></div>'}
+function cfaValue(c){var a=S.accounts.filter(function(x){return x.type==='asset'&&x.currency===c&&/^investment\\s*\\/\\s*asset\\s*[·:—-]\\s*cfa$/i.test(String(x.name||'').trim())});return money(accountSum(a,c),c)}
+function liabilityCard(c){var split=liabilityGroup(c,'split'),card=liabilityGroup(c,'card'),other=liabilityGroup(c,'other'),total=sums('liability',c);html+='<div class="stat liability-breakdown">Liabilities · '+c+'<div class="liability-rows"><div><span>Split Credit</span><b>'+money(split,c)+'</b></div><div><span>Credit Card (incl. Tabby)</span><b>'+money(card,c)+'</b></div><div><span>Other Liabilities</span><b>'+money(other,c)+'</b></div><div class="liability-total"><span>Total Liability</span><b>'+money(total,c)+'</b></div></div></div>'}
+card('Usable Assets · BDT',money(sums('asset','BDT','usable'),'BDT'));
+card('Usable Assets · AED',money(sums('asset','AED','usable'),'AED'));
+card('Held Assets · BDT',money(sums('asset','BDT','held'),'BDT'));
+liabilityCard('AED');
+card('CFA Investment · AED',cfaValue('AED'));
+card('CFA Investment · BDT',cfaValue('BDT'));
+card('Active Transactions',tx.length);
+card('Accounts',S.accounts.length);
+html+='</div><div class="panel"><h3>Account Balances</h3>'+accountTable()+'</div><div class="panel"><h3>Recent Transactions</h3>'+txTable(tx.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,8))+'</div>';
 v.innerHTML=html;Array.prototype.forEach.call(v.querySelectorAll('[data-module]'),function(b){b.onclick=function(){tab=b.dataset.module;render();window.scrollTo({top:0,behavior:'smooth'})}});bindVoid()}
 function accountTable(){return '<div class="scroll"><table><thead><tr><th>Account</th><th>Type</th><th>Class</th><th>Currency</th><th class="right">Balance</th></tr></thead><tbody>'+S.accounts.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.type+'</td><td>'+a.kind+'</td><td>'+a.currency+'</td><td class="right">'+money(bal(a),a.currency)+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function accountView(v){v.innerHTML='<div class="panel"><h2>Accounts & Opening Balances</h2><p class="muted">Create Bank, Cash, Wallet, Credit Card, Loan, Investment, and other accounts here. The opening balance is the starting snapshot for this ledger; do not enter earlier transactions again.</p>'+accountTable()+'</div><div class="panel"><h3>Create New Account</h3><div class="formgrid">'+field('aname','Account Name','<input id="aname" placeholder="e.g. Emirates NBD Savings">')+field('atype','Account Type','<select id="atype"><option value="asset">Asset / Bank / Cash</option><option value="liability">Liability / Credit Card / Loan</option><option value="equity">Equity</option></select>')+field('acur','Currency','<select id="acur"><option>AED</option><option>BDT</option></select>')+field('akind','Fund Class','<select id="akind"><option value="usable">Usable</option><option value="held">Held</option></select>')+field('aopen','Opening Balance','<input id="aopen" type="number" step=".01" value="0">')+'</div><button class="btn primary" id="addAccount">Save Account</button></div>';$('addAccount').onclick=function(){try{var n=$('aname').value.trim();if(!n)throw Error('Enter an account name.');addAccount(n,$('atype').value,$('acur').value,$('aopen').value,$('akind').value);save();render()}catch(e){alert(e.message)}}}
