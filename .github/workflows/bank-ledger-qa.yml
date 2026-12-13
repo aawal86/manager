@@ -1,4 +1,4 @@
-name: Bank Ledger browser QA
+name: Integrated Central Ledger browser QA
 
 on:
   push:
@@ -36,19 +36,19 @@ jobs:
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/bank-ledger-http.log 2>&1 &
           echo $! > /tmp/bank-ledger-http.pid
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:4173/bank-ledger.html > /dev/null; then exit 0; fi
+            if curl -fsS http://127.0.0.1:4173/index.html > /dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/bank-ledger-http.log
           exit 1
 
-      - name: Run Bank Ledger browser tests
+      - name: Run integrated Central Ledger browser tests
         run: node tests/bank-ledger-smoke.cjs
 
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bank-ledger-browser-qa
+          name: integrated-central-ledger-browser-qa
           path: artifacts/
           if-no-files-found: ignore
