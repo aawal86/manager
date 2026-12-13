@@ -28,7 +28,7 @@
   function validateTransaction(state,tx){
     assert(tx&&typeof tx.id==='string'&&tx.id,'Transaction id is required');
     assert(!state.transactions.some(x=>x.id===tx.id),'Duplicate transaction id: '+tx.id);
-    assert(/^\\d{4}-\\d{2}-\\d{2}$/.test(tx.date||''),'Transaction date must be YYYY-MM-DD');
+    assert(/^\d{4}-\d{2}-\d{2}$/.test(tx.date||''),'Transaction date must be YYYY-MM-DD');
     assert(Array.isArray(tx.postings)&&tx.postings.length>=2,'At least two postings are required');
     const totals={};
     tx.postings.forEach(p=>{
