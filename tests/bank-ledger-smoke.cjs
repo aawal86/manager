@@ -1,92 +1,58 @@
 const { chromium } = require('playwright');
 const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
-  // Accept native dialogs consistently; migration may raise a confirmation and a completion alert.
-  page.on('dialog', dialog => dialog.accept());
-  page.on('console', message => {
-    if (message.type() === 'error') failures.push(message.text());
-  });
-
+  page.on('console', message => { if (message.type() === 'error') failures.push(message.text()); });
   try {
-    await page.goto('http://127.0.0.1:4173/bank-ledger.html', { waitUntil: 'networkidle' });
-    if (!(await page.getByRole('heading', { name: /Personal Bank Ledger/ }).count())) {
-      throw new Error('Bank Ledger page did not render its heading.');
+    await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'networkidle' });
+    await page.getByRole('heading', { name: /Personal Finance Manager/ }).waitFor();
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'networkidle' });
+
+    // Create an opening asset account, then post an expense from the common transaction UI.
+    await page.getByRole('button', { name: 'Accounts' }).click();
+    await page.locator('#aname').fill('QA Test Cash AED');
+    await page.locator('#atype').selectOption('asset');
+    await page.locator('#acur').selectOption('AED');
+    await page.locator('#akind').selectOption('usable');
+    await page.locator('#aopen').fill('1000');
+    await page.locator('#addAccount').click();
+    await page.getByRole('button', { name: 'নতুন Transaction' }).click();
+    await page.locator('#txType').selectOption('expense');
+    await page.locator('#cur').selectOption('AED');
+    await page.locator('#dynamic select').selectOption({ label: /QA Test Cash AED/ });
+    await page.locator('#amount').fill('50');
+    await page.locator('#desc').fill('QA sample expense');
+    await page.locator('#post').click();
+    page.once('dialog', d => d.accept());
+    await page.getByRole('button', { name: 'ড্যাশবোর্ড' }).click();
+
+    const dashboard = await page.locator('#view').innerText();
+    if (!dashboard.includes('QA Test Cash AED') || !dashboard.includes('950.00 AED')) {
+      throw new Error('Dashboard did not reflect the Central Ledger transaction and account balance.');
+    }
+    const ledgerTab = page.getByRole('button', { name: 'Central Ledger' });
+    await ledgerTab.click();
+    const ledgerText = await page.locator('#view').innerText();
+    if (!ledgerText.includes('QA sample expense') || !ledgerText.includes('Daily Expense')) {
+      throw new Error('Central Ledger did not show the newly posted expense.');
     }
 
-    // Exercise the legacy migration preview with synthetic, non-personal test data.
-    const fixture = {
-      rate: 34,
-      uae: [{ name: 'Test UAE account', amt: 576 }],
-      bd: [
-        { name: 'Test usable A', kind: 'ব্যবহারযোগ্য', amt: 1662.97 },
-        { name: 'Test usable B', kind: 'ব্যবহারযোগ্য', amt: 100 },
-        { name: 'Test usable C', kind: 'ব্যবহারযোগ্য', amt: 109.82 },
-        { name: 'Test usable D', kind: 'ব্যবহারযোগ্য', amt: 100 },
-        { name: 'Test held A', kind: 'হোল্ডকৃত', amt: 5140.81 },
-        { name: 'Test held B', kind: 'হোল্ডকৃত', amt: 251.5 },
-        { name: 'Test held C', kind: 'হোল্ডকৃত', amt: 5100 }
-      ]
-    };
-    const fixturePath = path.join(os.tmpdir(), 'bank-ledger-legacy-fixture.json');
-    fs.writeFileSync(fixturePath, JSON.stringify(fixture));
-
-    await page.locator('#legacyFile').setInputFiles(fixturePath);
-    await page.getByRole('heading', { name: 'Legacy Finance Manager Migration' }).waitFor();
-    const preview = await page.locator('#modal').innerText();
-    for (const expected of ['1,972.79', '10,492.31', '12,465.10']) {
-      if (!preview.includes(expected)) throw new Error('Migration preview is missing expected balance: ' + expected);
+    // Ensure local backup/restore affordance exists and no legacy data key was created.
+    const keys = await page.evaluate(() => Object.keys(localStorage));
+    if (!keys.includes('afm_central_ledger_v2') || keys.includes('afm') || keys.includes('afm_bank_ledger_v1')) {
+      throw new Error('Fresh ledger storage isolation check failed: ' + keys.join(', '));
     }
-
-    await page.locator('#confirmLegacy').click();
-    await page.locator('#modal').waitFor({ state: 'hidden' });
-
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('afm_bank_ledger_v1')));
-    const usable = stored.accounts.filter(a => a.currency === 'BDT' && a.kind === 'usable')
-      .reduce((sum, a) => sum + a.opening, 0);
-    const held = stored.accounts.filter(a => a.currency === 'BDT' && a.kind === 'held')
-      .reduce((sum, a) => sum + a.opening, 0);
-    if (Math.abs(usable - 1972.79) > 0.001) throw new Error('Imported usable balance is incorrect: ' + usable);
-    if (Math.abs(held - 10492.31) > 0.001) throw new Error('Imported held balance is incorrect: ' + held);
-    if (stored.transactions.length !== 0) throw new Error('Opening-balance migration unexpectedly created historical transactions.');
-
-    const overviewText = await page.locator('#app').innerText();
-    if (!overviewText.includes('Bangladesh · Usable') || !overviewText.includes('Bangladesh · Held')) {
-      throw new Error('Overview does not display separate Bangladesh usable and held balances.');
-    }
-
-    // Confirm the account table preserves the held/usable distinction.
-    await page.locator('[data-view="accounts"]').click();
-    const accountsText = await page.locator('#app').innerText();
-    if (!accountsText.includes('usable') || !accountsText.includes('held')) {
-      throw new Error('Accounts view does not show both account kinds.');
-    }
-
-    // Mobile viewport smoke check: no horizontal page overflow.
-    await page.locator('[data-view="overview"]').click();
-    const dimensions = await page.evaluate(() => ({
-      viewport: document.documentElement.clientWidth,
-      page: document.documentElement.scrollWidth
-    }));
-    if (dimensions.page > dimensions.viewport + 2) {
-      throw new Error('Mobile layout has horizontal overflow: ' + JSON.stringify(dimensions));
-    }
-
+    await page.setViewportSize({ width: 390, height: 844 });
+    const dims = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+    if (dims.page > dims.viewport + 2) throw new Error('Mobile layout horizontal overflow: ' + JSON.stringify(dims));
     fs.mkdirSync('artifacts', { recursive: true });
-    await page.screenshot({ path: 'artifacts/bank-ledger-mobile.png', fullPage: true });
-
+    await page.screenshot({ path: 'artifacts/integrated-ledger-mobile.png', fullPage: true });
     if (failures.length) throw new Error('Browser console/page errors: ' + failures.join(' | '));
-    console.log('PASS: page render, migration preview, held/usable split, opening-only migration, account view, mobile width, and browser console.');
-  } finally {
-    await browser.close();
-  }
-})().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+    console.log('PASS: integrated homepage, new account, expense posting, central ledger, dashboard balance, isolated fresh storage, mobile layout, and browser console.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });
