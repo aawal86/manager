@@ -34,4 +34,14 @@ assert.equal(preview.openingAccounts.legacy_bd_held.openingBalance,50);
 assert.equal(preview.automaticTransactionImport,false);
 assert.equal(F.verifySnapshot({a:1},F.fingerprint({a:1})),true);
 assert.equal(F.verifySnapshot({a:2},F.fingerprint({a:1})),false);
+const mapped=F.createState();
+F.addAccount(mapped,{id:'mapped-expense',name:'Expense',type:'expense',normalSide:'debit',currency:'AED',openingBalance:0});
+F.addAccount(mapped,{id:'mapped-bank',name:'Bank',type:'asset',normalSide:'debit',currency:'AED',kind:'usable',openingBalance:100});
+const mappedSpec={externalId:'legacy:daily:row-1',date:'2026-12-13',module:'Daily Expense',description:'Mapped legacy expense',amount:25,debitAccountId:'mapped-expense',creditAccountId:'mapped-bank'};
+assert.deepEqual(F.postMappedLegacy(mapped,mappedSpec),{id:F.postMappedLegacy(mapped,mappedSpec).id,duplicate:true});
+assert.equal(mapped.transactions.length,1);
+assert.equal(F.balance(mapped,'mapped-bank'),75);
+assert.equal(F.balance(mapped,'mapped-expense'),25);
+assert.throws(()=>F.postMappedLegacy(mapped,{...mappedSpec,externalId:'legacy:bad',creditAccountId:'missing'}),/mapping is incomplete/);
+
 console.log('PASS: double-entry balance, account-level balances, held/usable separation, duplicate-safe transaction IDs, voiding, migration preview, snapshot fingerprint.');
