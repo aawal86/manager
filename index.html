@@ -194,6 +194,8 @@ var S=load(),tab='dash',preset={type:'expense',module:'Daily Expense'};
 function fresh(){return {version:2,accounts:[],transactions:[],createdAt:new Date().toISOString(),rate:33.5}}
 function load(){try{var x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.version===2?x:fresh()}catch(e){return fresh()}}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+// One-time classification repair: only account class metadata changes; balances and ledger postings remain untouched.
+var classChanged=false;S.accounts.forEach(function(a){var n=String(a.name||'').trim();if(a.type!=='asset')return;if(/^Investment\s*\/\s*Asset\s*[·:—-]/i.test(n)&&a.kind!=='investment'){a.kind='investment';classChanged=true}else if(/^Gold\s*Asset\s*[·:—-]/i.test(n)&&a.kind!=='gold'){a.kind='gold';classChanged=true}});if(classChanged)save();
 function uid(){return 'tx_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function money(v,c){return new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v||0))+' '+(c||'BDT')}
@@ -201,8 +203,8 @@ function today(){return new Date().toLocaleDateString('sv-SE')}
 function account(id){return S.accounts.find(function(a){return a.id===id})}
 function bal(a){return C.balance(S,a.id)}
 function addAccount(name,type,currency,opening,kind){if(type!=='asset')kind='usable';var x={id:uid(),name:name,type:type,currency:currency,kind:kind||'usable',normalSide:['liability','equity','income'].indexOf(type)>=0?'credit':'debit',openingBalance:Number(opening)||0};C.addAccount(S,x);return x}
-function ensure(name,type,currency){var a=S.accounts.find(function(x){return x.name===name&&x.type===type&&x.currency===currency});return a||addAccount(name,type,currency,0,'usable')}
-function listAccounts(types,cur,held){return S.accounts.filter(function(a){return (!types||types.indexOf(a.type)>=0)&&(!cur||a.currency===cur)&&(held||a.kind!=='held')})}
+function ensure(name,type,currency,kind){var a=S.accounts.find(function(x){return x.name===name&&x.type===type&&x.currency===currency});if(a){if(type==='asset'&&kind&&a.kind!==kind){a.kind=kind;save()}return a}return addAccount(name,type,currency,0,kind||'usable')}
+function listAccounts(types,cur,held){return S.accounts.filter(function(a){return (!types||types.indexOf(a.type)>=0)&&(!cur||a.currency===cur)&&(held||a.kind==='usable')})}
 function opts(list,selected){return list.map(function(a){return '<option value="'+esc(a.id)+'" '+(a.id===selected?'selected':'')+'>'+esc(a.name)+' · '+a.currency+(a.kind==='held'?' · Held':'')+'</option>'}).join('')}
 function field(id,label,html){return '<div class="field"><label>'+label+'</label>'+html+'</div>'}
 function selectField(id,label,arr){return field(id,label,'<select id="'+id+'">'+opts(arr)+'</select>')}
@@ -231,7 +233,7 @@ function moduleMetric(key){
 }
 function accountSum(accounts,c){return accounts.filter(function(a){return a.currency===c}).reduce(function(n,a){return n+bal(a)},0)}
 function liabilityGroup(c,group){var total=0;function nameGroup(a){var n=String(a.name||'').toLowerCase();if(/split\s*credit|installment/.test(n))return 'split';if(/credit\s*card|tabby/.test(n))return 'card';return 'other'}S.accounts.forEach(function(a){if(a.type!=='liability'||a.currency!==c)return;var fallback=nameGroup(a);if(fallback===group)total+=Number(a.openingBalance)||0});S.transactions.forEach(function(t){if(t.voided)return;var txGroup=null,k=String(t.kind||'').toLowerCase(),m=String(t.module||'').toLowerCase();if(k==='splitbuy'||k==='splitpay'||/installment|split credit/.test(m))txGroup='split';else if(k==='cardbuy'||k==='cardpay'||/credit card/.test(m))txGroup='card';(t.postings||[]).forEach(function(p){var a=account(p.accountId);if(!a||a.type!=='liability'||a.currency!==c)return;var bucket=txGroup||nameGroup(a);if(bucket===group)total+=(p.side===a.normalSide?1:-1)*(Number(p.amount)||0)})});return Math.round((total+Number.EPSILON)*100)/100}
-function usableAccountTotal(currency){return S.accounts.filter(function(a){return a.type==='asset'&&a.currency===currency&&a.kind!=='held'}).reduce(function(total,a){return total+bal(a)},0)}
+function usableAccountTotal(currency){return sums('asset',currency,'usable')}
 function dashboard(v){
 var tx=S.transactions.filter(function(t){return !t.voided}),html='<div class="grid">';
 function card(label,value){html+='<div class="stat">'+label+'<b>'+value+'</b></div>'}
@@ -241,6 +243,10 @@ var usableBdtAssets=usableAccountTotal('BDT');
 card('Usable Assets · BDT',money(usableBdtAssets,'BDT'));
 card('Usable Assets · AED',money(sums('asset','AED','usable'),'AED'));
 card('Held Assets · BDT',money(sums('asset','BDT','held'),'BDT'));
+card('Investment · BDT',money(sums('asset','BDT','investment'),'BDT'));
+card('Investment · AED',money(sums('asset','AED','investment'),'AED'));
+card('Gold Asset · BDT',money(sums('asset','BDT','gold'),'BDT'));
+card('Gold Asset · AED',money(sums('asset','AED','gold'),'AED'));
 liabilityCard('AED');
 var familyExpenseBdt=tx.filter(function(t){return t.kind==='expense'&&t.currency==='BDT'}).reduce(function(n,t){return n+Number(t.amount||0)},0);
 card('Family Expense · BDT',money(familyExpenseBdt,'BDT'));
@@ -252,7 +258,7 @@ v.innerHTML=html;
 bindVoid()
 }
 function accountTable(){return '<div class="scroll"><table><thead><tr><th>Account</th><th>Type</th><th>Class</th><th>Currency</th><th class="right">Balance</th></tr></thead><tbody>'+S.accounts.map(function(a){return '<tr><td>'+esc(a.name)+'</td><td>'+a.type+'</td><td>'+a.kind+'</td><td>'+a.currency+'</td><td class="right">'+money(bal(a),a.currency)+'</td></tr>'}).join('')+'</tbody></table></div>'}
-function accountView(v){v.innerHTML='<div class="panel"><h2>Accounts & Opening Balances</h2><p class="muted">Create Bank, Cash, Wallet, Credit Card, Loan, Investment, and other accounts here. The opening balance is the starting snapshot for this ledger; do not enter earlier transactions again.</p>'+accountTable()+'</div><div class="panel"><h3>Create New Account</h3><div class="formgrid">'+field('aname','Account Name','<input id="aname" placeholder="e.g. Emirates NBD Savings">')+field('atype','Account Type','<select id="atype"><option value="asset">Asset / Bank / Cash</option><option value="liability">Liability / Credit Card / Loan</option><option value="equity">Equity</option></select>')+field('acur','Currency','<select id="acur"><option>AED</option><option>BDT</option></select>')+field('akind','Fund Class','<select id="akind"><option value="usable">Usable</option><option value="held">Held</option></select>')+field('aopen','Opening Balance','<input id="aopen" type="number" step=".01" value="0">')+'</div><button class="btn primary" id="addAccount">Save Account</button></div>';$('addAccount').onclick=function(){try{var n=$('aname').value.trim();if(!n)throw Error('Enter an account name.');addAccount(n,$('atype').value,$('acur').value,$('aopen').value,$('akind').value);save();render()}catch(e){alert(e.message)}}}
+function accountView(v){v.innerHTML='<div class="panel"><h2>Accounts & Opening Balances</h2><p class="muted">Create Bank, Cash, Wallet, Credit Card, Loan, Investment, and other accounts here. The opening balance is the starting snapshot for this ledger; do not enter earlier transactions again.</p>'+accountTable()+'</div><div class="panel"><h3>Create New Account</h3><div class="formgrid">'+field('aname','Account Name','<input id="aname" placeholder="e.g. Emirates NBD Savings">')+field('atype','Account Type','<select id="atype"><option value="asset">Asset / Bank / Cash</option><option value="liability">Liability / Credit Card / Loan</option><option value="equity">Equity</option></select>')+field('acur','Currency','<select id="acur"><option>AED</option><option>BDT</option></select>')+field('akind','Fund Class','<select id="akind"><option value="usable">Usable</option><option value="held">Held</option><option value="investment">Investment</option><option value="gold">Gold Asset</option></select>')+field('aopen','Opening Balance','<input id="aopen" type="number" step=".01" value="0">')+'</div><button class="btn primary" id="addAccount">Save Account</button></div>';$('addAccount').onclick=function(){try{var n=$('aname').value.trim();if(!n)throw Error('Enter an account name.');addAccount(n,$('atype').value,$('acur').value,$('aopen').value,$('akind').value);save();render()}catch(e){alert(e.message)}}}
 var configs={
 entry:{type:'expense',module:'General Expense',title:'All-in-One Transaction Entry'},
 income:{type:'income',module:'Income',title:'Income Entry'},
@@ -282,8 +288,8 @@ else if(k==='cardbuy'){liab=get('card');if(liab.type!=='liability'||liab.currenc
 else if(k==='cardpay'||k==='splitpay'||k==='loanpay'){liab=get('liability');from=get('from');p=[{accountId:liab.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module=k==='cardpay'?'Credit Card Payment':k==='splitpay'?'Installment Payment':'Loan Repayment'}
 else if(k==='loanout'){from=get('from');to=ensure('Loan Receivable · '+($('party').value||desc||'Unnamed'),'asset',c);p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Loan Given'}
 else if(k==='loanin'){to=get('to');liab=ensure('Loan Payable · '+($('party').value||desc||'Unnamed'),'liability',c);p=[{accountId:to.id,side:'debit',amount:amt},{accountId:liab.id,side:'credit',amount:amt}];module='Loan Received'}else if(k==='loanreturn'){from=get('loanasset');to=get('to');p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Loan Collection / Received Back'}
-else if(k==='invest'){from=get('from');to=ensure('Investment / Asset · '+($('category').value||desc||'Asset'),'asset',c);p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Investment / Asset Purchase'}
-else if(k==='gold'){from=get('from');to=ensure('Gold Asset · '+($('category').value||'Gold'),'asset',c);p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Gold Asset Purchase'}
+else if(k==='invest'){from=get('from');to=ensure('Investment / Asset · '+($('category').value||desc||'Asset'),'asset',c,'investment');p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Investment / Asset Purchase'}
+else if(k==='gold'){from=get('from');to=ensure('Gold Asset · '+($('category').value||'Gold'),'asset',c,'gold');p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Gold Asset Purchase'}
 else if(k==='cash'){from=get('from');to=ensure('Cash / Wallet · '+($('category').value||'Cash'),'asset',c);p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Cash / Wallet Transfer'}
 else if(k==='splitbuy'){liab=get('liability');if(liab.type!=='liability'||liab.currency!==c)throw Error('Select an Installment Liability account in the transaction currency.');var months=Number($('months').value);if(!(months>0&&Number.isInteger(months)))throw Error('Number of installments must be a whole number.');var ex3=expenseAccount('Installment Purchase · '+($('category').value||'Item'));p=[{accountId:ex3.id,side:'debit',amount:amt},{accountId:liab.id,side:'credit',amount:amt}];module='Installment Purchase · '+months+' months'}
 else if(k==='held'){from=get('from');to=get('to');if(from.kind!=='held'||to.kind==='held'||from.currency!==to.currency)throw Error('Select a Held account and a Usable account with the same currency.');p=[{accountId:to.id,side:'debit',amount:amt},{accountId:from.id,side:'credit',amount:amt}];module='Held Fund Reclassification'}
