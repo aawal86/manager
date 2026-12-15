@@ -244,9 +244,9 @@ card('Usable Assets · BDT',money(usableBdtAssets,'BDT'));
 card('Usable Assets · AED',money(sums('asset','AED','usable'),'AED'));
 card('Held Assets · BDT',money(sums('asset','BDT','held'),'BDT'));
 card('Investment · BDT',money(sums('asset','BDT','investment'),'BDT'));
-card('Investment · AED',money(sums('asset','AED','investment'),'AED'));
+
 card('Gold Asset · BDT',money(sums('asset','BDT','gold'),'BDT'));
-card('Gold Asset · AED',money(sums('asset','AED','gold'),'AED'));
+
 liabilityCard('AED');
 var familyExpenseBdt=tx.filter(function(t){return t.kind==='expense'&&t.currency==='BDT'}).reduce(function(n,t){return n+Number(t.amount||0)},0);
 card('Family Expense · BDT',money(familyExpenseBdt,'BDT'));
