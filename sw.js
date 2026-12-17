@@ -1,9 +1,9 @@
-/* AAWAL86 Finance Manager offline-first service worker.
- * Financial/API responses are deliberately not cached to avoid stale balances.
+/* Finance Manager offline-first service worker.
+ * Cache only app shell/static assets; exclude APIs to prevent stale cloud data.
  */
-const CACHE_PREFIX='aawal-finance-manager-';
-const CACHE_NAME=CACHE_PREFIX+'v4';
-const APP_SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon.svg','./financial-core.js'];
+const CACHE_PREFIX='finance-manager-';
+const CACHE_NAME=CACHE_PREFIX+'v5';
+const APP_SHELL=["./","./index.html","./manifest.webmanifest","./icons/icon.svg","./financial-core.js"];
 const STATIC_DESTINATIONS=new Set(['style','script','image','font','manifest','worker','sharedworker']);
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
@@ -24,7 +24,7 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET')return;
  const url=new URL(request.url);
  if(url.origin!==self.location.origin)return;
- if(/\/api(?:\/|$)|\/exec(?:\/|$)|googleapis\.com|script\.google\.com/i.test(url.href))return;
+ if(/\\/api(?:\\/|$)|\\/exec(?:\\/|$)|googleapis\\.com|script\\.google\\.com/i.test(url.href))return;
  if(request.mode==='navigate'){
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE_NAME);
@@ -41,12 +41,12 @@ self.addEventListener('fetch',event=>{
  if(!STATIC_DESTINATIONS.has(request.destination))return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  const cached=await cache.match(request);
-  const refresh=fetch(request).then(response=>{
-   if(response&&response.ok)cache.put(request,response.clone());
+  try{
+   const response=await fetch(request);
+   if(response&&response.ok)await cache.put(request,response.clone());
    return response;
-  }).catch(()=>null);
-  if(cached){event.waitUntil(refresh);return cached;}
-  return await refresh||Response.error();
+  }catch(error){
+   return await cache.match(request)||Response.error();
+  }
  })());
 });
