@@ -2,7 +2,7 @@
  * Cache only app shell/static assets; exclude APIs to prevent stale cloud data.
  */
 const CACHE_PREFIX='finance-manager-';
-const CACHE_NAME=CACHE_PREFIX+'v5';
+const CACHE_NAME=CACHE_PREFIX+'v6';
 const APP_SHELL=["./","./index.html","./manifest.webmanifest","./icons/icon.svg","./financial-core.js"];
 const STATIC_DESTINATIONS=new Set(['style','script','image','font','manifest','worker','sharedworker']);
 self.addEventListener('install',event=>{
@@ -24,7 +24,7 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET')return;
  const url=new URL(request.url);
  if(url.origin!==self.location.origin)return;
- if(/\\/api(?:\\/|$)|\\/exec(?:\\/|$)|googleapis\\.com|script\\.google\\.com/i.test(url.href))return;
+ if(/\/api(?:\/|$)|\/exec(?:\/|$)|googleapis\.com|script\.google\.com/i.test(url.href))return;
  if(request.mode==='navigate'){
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE_NAME);
