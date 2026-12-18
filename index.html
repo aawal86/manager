@@ -246,7 +246,8 @@ function cfaValue(c){var a=S.accounts.filter(function(x){return x.type==='asset'
 function liabilityCard(c){var split=liabilityGroup(c,'split'),card=liabilityGroup(c,'card'),other=liabilityGroup(c,'other'),total=sums('liability',c);html+='<div class="stat liability-breakdown">Liabilities · '+c+'<div class="liability-rows"><div><span>Split Credit</span><b>'+money(split,c)+'</b></div><div><span>Credit Card (incl. Tabby)</span><b>'+money(card,c)+'</b></div><div><span>Other Liabilities</span><b>'+money(other,c)+'</b></div><div class="liability-total"><span>Total Liability</span><b>'+money(total,c)+'</b></div></div></div>'}
 usableCard('BDT');
 usableCard('AED');
-card('Held Assets · BDT',money(sums('asset','BDT','held'),'BDT'));
+var heldBdtAccounts=S.accounts.filter(function(a){return a.type==='asset'&&a.currency==='BDT'&&a.kind==='held'});
+html+='<div class="stat usable-stat"><div>Held Assets · BDT</div><b>'+money(accountSum(heldBdtAccounts,'BDT'),'BDT')+'</b><div class="usable-breakdown">'+(heldBdtAccounts.length?heldBdtAccounts.map(function(a){return '<div class="usable-account-line"><span>'+esc(a.name)+'</span><strong>'+money(bal(a),'BDT')+'</strong></div>'}).join(''):'<span class="muted">No held BDT accounts</span>')+'</div></div>';
 card('Investment · BDT',money(sums('asset','BDT','investment'),'BDT'));
 card('Gold Asset · BDT',money(sums('asset','BDT','gold'),'BDT'));
 liabilityCard('AED');
