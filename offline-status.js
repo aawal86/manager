@@ -17,4 +17,9 @@
  document.addEventListener('DOMContentLoaded',paint);
  paint();
  document.body.appendChild(el);
+ // Network status is useful on screen, but is never part of a printed report.
+ const printStyle=document.createElement('style');
+ printStyle.id='aawal-network-status-print-style';
+ printStyle.textContent='@media print { #aawal-network-status { display:none !important; visibility:hidden !important; } }';
+ (document.head||document.documentElement).appendChild(printStyle);
 })();
