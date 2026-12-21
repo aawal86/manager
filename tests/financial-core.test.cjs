@@ -58,4 +58,48 @@ assert.equal(F.balance(mapped,'mapped-bank'),75);
 assert.equal(F.balance(mapped,'mapped-expense'),25);
 assert.throws(()=>F.postMappedLegacy(mapped,{...mappedSpec,externalId:'legacy:bad',creditAccountId:'missing'}),/mapping is incomplete/);
 
+
+// Transaction type accounting regression checks: plus/minus must hit the selected accounts.
+const txState=F.createState();
+F.addAccount(txState,{id:'tx-bank',name:'Test Bank',type:'asset',normalSide:'debit',currency:'AED',kind:'usable',openingBalance:0});
+F.addAccount(txState,{id:'tx-cash',name:'Test Cash',type:'asset',normalSide:'debit',currency:'AED',kind:'usable',openingBalance:500});
+F.addAccount(txState,{id:'tx-salary-income',name:'Salary Income',type:'income',normalSide:'credit',currency:'AED',openingBalance:0});
+F.addAccount(txState,{id:'tx-other-income',name:'Other Income',type:'income',normalSide:'credit',currency:'AED',openingBalance:0});
+F.addAccount(txState,{id:'tx-expense',name:'Expense',type:'expense',normalSide:'debit',currency:'AED',openingBalance:0});
+F.addAccount(txState,{id:'tx-payment',name:'Payment',type:'expense',normalSide:'debit',currency:'AED',openingBalance:0});
+F.addAccount(txState,{id:'tx-family-food',name:'Family Expenses · Food Management',type:'expense',normalSide:'debit',currency:'AED',openingBalance:0});
+F.post(txState,{id:'tx-salary',date:'2026-12-21',kind:'salary',module:'Salary',amount:1000,currency:'AED',postings:[
+ {accountId:'tx-bank',side:'debit',amount:1000},{accountId:'tx-salary-income',side:'credit',amount:1000}
+]});
+F.post(txState,{id:'tx-income',date:'2026-12-21',kind:'income',module:'Income · Other',amount:300,currency:'AED',postings:[
+ {accountId:'tx-bank',side:'debit',amount:300},{accountId:'tx-other-income',side:'credit',amount:300}
+]});
+F.post(txState,{id:'tx-deposit',date:'2026-12-21',kind:'deposit',module:'Deposit',amount:200,currency:'AED',postings:[
+ {accountId:'tx-bank',side:'debit',amount:200},{accountId:'tx-cash',side:'credit',amount:200}
+]});
+F.post(txState,{id:'tx-expense',date:'2026-12-21',kind:'expense',module:'Expense · General',amount:50,currency:'AED',postings:[
+ {accountId:'tx-expense',side:'debit',amount:50},{accountId:'tx-bank',side:'credit',amount:50}
+]});
+F.post(txState,{id:'tx-payment',date:'2026-12-21',kind:'payment',module:'Payment · Bill',amount:25,currency:'AED',postings:[
+ {accountId:'tx-payment',side:'debit',amount:25},{accountId:'tx-bank',side:'credit',amount:25}
+]});
+F.post(txState,{id:'tx-family',date:'2026-12-21',kind:'familyexpense',module:'Family Expenses · Food Management',amount:40,currency:'AED',postings:[
+ {accountId:'tx-family-food',side:'debit',amount:40},{accountId:'tx-bank',side:'credit',amount:40}
+]});
+assert.equal(F.balance(txState,'tx-bank'),1385);
+assert.equal(F.balance(txState,'tx-cash'),300);
+assert.equal(F.balance(txState,'tx-salary-income'),1000);
+assert.equal(F.balance(txState,'tx-other-income'),300);
+assert.equal(F.balance(txState,'tx-expense'),50);
+assert.equal(F.balance(txState,'tx-payment'),25);
+assert.equal(F.balance(txState,'tx-family-food'),40);
+
+// The form exposes the requested distinct types and nests all family subcategories.
+const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+['salary','income','deposit','expense','payment','familyexpense'].forEach(k=>assert.match(html,new RegExp('value="'+k+'"')));
+['Food Management','Money for Mother','Donation for Mosque','Tuition Fee','Educational Fee','Madrasa Fee','Electric Bill','Gas Bill','Transport','Medical/Treatment','Clothes','Party','Outings Expenses','Other Utility Bill'].forEach(label=>assert.ok(html.includes("'"+label+"'"),'Missing family subcategory: '+label));
+assert.match(html,/k==='expense'\|\|k==='payment'\|\|k==='familyexpense'/);
+assert.match(html,/module='Family Expenses · '\+familyCategory/);
+assert.match(html,/currency:\(k==='transfer'\|\|k==='deposit'\)&&from\?from\.currency:c/);
+
 console.log('PASS: double-entry balance, account-level balances, held/usable separation, duplicate-safe IDs, mapped legacy idempotency, voiding, migration preview, snapshot fingerprint.');
