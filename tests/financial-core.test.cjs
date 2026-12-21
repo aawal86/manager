@@ -27,6 +27,17 @@ assert.throws(()=>F.post(s,{id:'bad-date',date:'13-12-2026',postings:[
 F.voidTransaction(s,'cc-payment-1','test reversal');
 assert.equal(F.balance(s,'bank-aed'),2500);
 assert.equal(F.balance(s,'card-aed'),1200);
+
+// Withdrawal reduces only the selected asset account; the balancing account is
+// a hidden system equity account, not an expense or cash/wallet transfer.
+F.addAccount(s,{id:'owner-withdrawals-aed',name:'Owner Withdrawals · AED',type:'equity',normalSide:'credit',currency:'AED',openingBalance:0});
+F.post(s,{id:'withdrawal-1',date:'2026-12-14',type:'withdrawal',kind:'withdrawal',module:'Withdrawal',amount:125,currency:'AED',postings:[
+ {accountId:'owner-withdrawals-aed',side:'debit',amount:125},
+ {accountId:'bank-aed',side:'credit',amount:125}
+]});
+assert.equal(F.balance(s,'bank-aed'),2375);
+assert.equal(F.balance(s,'owner-withdrawals-aed'),-125);
+assert.equal(s.transactions.at(-1).module,'Withdrawal');
 const preview=F.legacyPreview({uae:[{amt:400}],bd:[{amt:100,kind:'ব্যবহারযোগ্য'},{amt:50,kind:'হোল্ডকৃত'}],daily:[{amt:1}]},{accounts:[{}],transactions:[{}]});
 assert.equal(preview.openingAccounts.legacy_uae.openingBalance,400);
 assert.equal(preview.openingAccounts.legacy_bd_usable.openingBalance,100);
