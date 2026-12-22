@@ -209,7 +209,7 @@ function listAccounts(types,cur,held){return S.accounts.filter(function(a){retur
 function opts(list,selected){return list.map(function(a){return '<option value="'+esc(a.id)+'" '+(a.id===selected?'selected':'')+'>'+esc(a.name)+' · '+a.currency+(a.kind==='held'?' · Held':'')+'</option>'}).join('')}
 function field(id,label,html){return '<div class="field"><label>'+label+'</label>'+html+'</div>'}
 function selectField(id,label,arr){return field(id,label,'<select id="'+id+'">'+opts(arr)+'</select>')}
-function render(){var names=[['dash','Dashboard'],['entry','New Transaction'],['accounts','Accounts'],['ledger','Central Ledger'],['reports','Reports'],['settings','Backup'],['individual','Individual Expenses']];function chooseTab(next){tab=next;$('tabMenu').classList.remove('open');if(tab==='entry')preset={type:'expense',module:'General Expense'};render()}function tabButtons(isMenu){return names.map(function(x){return '<button type="button" '+(isMenu?'role="menuitem"':'')+' data-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>'}).join('')}$('tabs').innerHTML=tabButtons(false);$('tabMenu').innerHTML=tabButtons(true);if($('tabMenu').parentNode!==document.body)document.body.appendChild($('tabMenu'));Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){chooseTab(b.dataset.tab)}});document.onclick=function(e){if(!$('tabMenu').contains(e.target)&&!($('mobileDock')&&$('mobileDock').contains(e.target)))$('tabMenu').classList.remove('open')};var active=$('tabs').querySelector('.active');if(active)active.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});var dock=$('mobileDock');if(dock){Array.prototype.forEach.call(dock.querySelectorAll('[data-dock]'),function(b){b.classList.toggle('active',b.dataset.dock===tab);b.onclick=function(){var menu=$('tabMenu');if(b.dataset.dock==='more'){var open=menu.classList.toggle('open');if(open)menu.style.top='72px';return}menu.classList.remove('open');tab=b.dataset.dock;render();window.scrollTo({top:0,behavior:'smooth'})}})};var v=$('view');if(tab==='dash')dashboard(v);else if(tab==='accounts')accountView(v);else if(tab==='ledger')ledger(v);else if(tab==='reports')reports(v);else if(tab==='settings')settings(v);else if(tab==='individual')individualExpenses(v);else entry(v,tab)}
+function render(){var names=[['dash','Dashboard'],['entry','New Transaction'],['accounts','Accounts'],['ledger','Central Ledger'],['reports','Reports'],['settings','Backup'],['individual','Individual Expenses'],['erpPayroll','ERP Payroll']];function chooseTab(next){tab=next;$('tabMenu').classList.remove('open');if(tab==='entry')preset={type:'expense',module:'General Expense'};render()}function tabButtons(isMenu){return names.map(function(x){return '<button type="button" '+(isMenu?'role="menuitem"':'')+' data-tab="'+x[0]+'" class="'+(tab===x[0]?'active':'')+'">'+x[1]+'</button>'}).join('')}$('tabs').innerHTML=tabButtons(false);$('tabMenu').innerHTML=tabButtons(true);if($('tabMenu').parentNode!==document.body)document.body.appendChild($('tabMenu'));Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){chooseTab(b.dataset.tab)}});document.onclick=function(e){if(!$('tabMenu').contains(e.target)&&!($('mobileDock')&&$('mobileDock').contains(e.target)))$('tabMenu').classList.remove('open')};var active=$('tabs').querySelector('.active');if(active)active.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});var dock=$('mobileDock');if(dock){Array.prototype.forEach.call(dock.querySelectorAll('[data-dock]'),function(b){b.classList.toggle('active',b.dataset.dock===tab);b.onclick=function(){var menu=$('tabMenu');if(b.dataset.dock==='more'){var open=menu.classList.toggle('open');if(open)menu.style.top='72px';return}menu.classList.remove('open');tab=b.dataset.dock;render();window.scrollTo({top:0,behavior:'smooth'})}})};var v=$('view');if(tab==='dash')dashboard(v);else if(tab==='accounts')accountView(v);else if(tab==='ledger')ledger(v);else if(tab==='reports')reports(v);else if(tab==='settings')settings(v);else if(tab==='individual')individualExpenses(v);else if(tab==='erpPayroll')erpPayroll(v);else entry(v,tab)}
 function sums(type,cur,kind){return S.accounts.filter(function(a){return a.type===type&&a.currency===cur&&(!kind||a.kind===kind)}).reduce(function(n,a){return n+bal(a)},0)}
 
 function moduleMetric(key){
@@ -327,6 +327,75 @@ function individualExpenses(v){
   $('ixSaveReport').onclick=function(){var current=data.entries.filter(function(x){return x.date.slice(0,7)===month}),snap={month:month,totals:totals(current),categories:{},entryCount:current.length,savedAt:new Date().toISOString()};current.forEach(function(x){var k=x.category+'|'+x.currency;snap.categories[k]=(snap.categories[k]||0)+Number(x.amount)});var at=data.reports.findIndex(function(x){return x.month===month});if(at>=0)data.reports[at]=snap;else data.reports.push(snap);persist();alert('Monthly report saved in Individual Expenses only.');render()};
  }
  render();
+}
+
+
+/* ERP Payroll — isolated calculators; no connection to the Manager ledger, accounts, or storage. */
+function erpPayroll(v){
+ var mode='salary';
+ function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function n(id){var el=v.querySelector('#'+id);return el?Number(el.value)||0:0}
+ function val(id){var el=v.querySelector('#'+id);return el?el.value:''}
+ function money(x){return new Intl.NumberFormat('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(x)||0)+' AED'}
+ function fieldP(id,label,type,extra,value){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(extra||'')+' value="'+e(value==null?'':value)+'"></div>'}
+ function shell(){v.innerHTML='<div class="panel"><h2>ERP Payroll</h2><p class="muted">Independent payroll calculators. This module does not read from or write to the Manager ledger, accounts, reports, or other modules.</p><div class="row"><button type="button" class="btn '+(mode==='salary'?'primary':'')+'" id="erpSalaryTab">Monthly Salary</button><button type="button" class="btn '+(mode==='settlement'?'primary':'')+'" id="erpSettlementTab">End of Service Settlement</button></div></div><div id="erpPayrollContent"></div>';v.querySelector('#erpSalaryTab').onclick=function(){mode='salary';shell()};v.querySelector('#erpSettlementTab').onclick=function(){mode='settlement';shell()};if(mode==='salary')salaryView();else settlementView()}
+ function salaryView(){
+  var now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  var root=v.querySelector('#erpPayrollContent');
+  root.innerHTML='<div class="panel"><h3>Employee Information</h3><div class="formgrid">'+fieldP('erpEmpName','Employee Name','text','placeholder="Enter employee name"')+fieldP('erpEmpNo','ERP Number','text','placeholder="Enter ERP number"')+'</div></div><div class="panel"><h3>Monthly Salary Calculator</h3><div class="formgrid">'+fieldP('erpMonth','Month / Year','month','',ym)+fieldP('erpWorked','Basic Duty Days Worked','number','min="0" step="0.5"','')+fieldP('erpOT','Basic Overtime Days','number','min="0" step="0.5"','')+fieldP('erpSite','Monthly Site Allowance (AED)','number','min="0" step="0.01"','0')+fieldP('erpHoliday','Holiday / Weekly Working Days','number','min="0" step="0.5"','0')+fieldP('erpDeduction','Manual Deduction (AED)','number','min="0" step="0.01"','0')+'</div><p class="muted" id="erpWorkInfo"></p><div class="notice">Basic salary: AED 1,200 · Fixed allowance: AED 720 · Overtime rate: AED 342 ÷ 26 per day · Holiday rate: AED 73.25 per day.</div><div class="row" style="margin-top:12px"><button type="button" class="btn primary" id="erpCalcSalary">Calculate Salary</button><button type="button" class="btn" id="erpPrintSalary">Print Statement</button></div><div id="erpSalaryResult"></div></div>';
+  var month=root.querySelector('#erpMonth'),worked=root.querySelector('#erpWorked'),ot=root.querySelector('#erpOT'),synced=true;
+  function workingInfo(){
+   if(!month.value)return;var p=month.value.split('-'),y=Number(p[0]),m=Number(p[1])-1,total=0,elapsed=0,days=new Date(y,m+1,0).getDate(),today=new Date();
+   for(var d=1;d<=days;d++){var date=new Date(y,m,d);if(date.getDay()!==0){total++;if(date<=today)elapsed++}}
+   var current=y===today.getFullYear()&&m===today.getMonth(),past=new Date(y,m+1,0)<new Date(today.getFullYear(),today.getMonth(),1);
+   root.querySelector('#erpWorkInfo').textContent='Working days excluding Sundays: '+total+'. Default days worked: '+(current?elapsed:(past?total:0))+'.';
+   if(!worked.dataset.touched)worked.value=current?elapsed:(past?total:0);
+   if(synced)ot.value=worked.value;
+   worked.max=total;ot.max=total;
+  }
+  month.onchange=function(){delete worked.dataset.touched;workingInfo()};
+  worked.oninput=function(){worked.dataset.touched='1';if(synced)ot.value=worked.value};
+  ot.oninput=function(){synced=false};
+  workingInfo();
+  function calculate(){
+   var p=month.value.split('-'),y=Number(p[0]),m=Number(p[1])-1,days=new Date(y,m+1,0).getDate(),total=0;
+   for(var d=1;d<=days;d++)if(new Date(y,m,d).getDay()!==0)total++;
+   var wd=n('erpWorked'),od=n('erpOT'),site=n('erpSite'),hol=n('erpHoliday'),ded=n('erpDeduction');
+   if(!month.value||total<=0||wd<0||od<0||wd>total||od>total||hol<0||ded<0){alert('Please check the month and enter valid non-negative day and amount values.');return}
+   var basic=1200/total*wd,allowance=720/total*wd,siteEarn=site/total*wd,overtime=342/26*od,holiday=73.25*hol,gross=basic+allowance+siteEarn+overtime+holiday,net=gross-ded;
+   var name=val('erpEmpName'),emp=val('erpEmpNo');
+   root.querySelector('#erpSalaryResult').innerHTML='<div class="panel" id="erpSalaryStatement"><h3>Monthly Salary Statement</h3><p class="muted">'+e(name||'Employee')+(emp?' · ERP No: '+e(emp):'')+' · '+e(month.value)+'</p><div class="scroll"><table><tbody><tr><td>Basic Salary Earned</td><td class="right">'+money(basic)+'</td></tr><tr><td>Fixed Allowance Earned</td><td class="right">'+money(allowance)+'</td></tr><tr><td>Site Allowance Earned</td><td class="right">'+money(siteEarn)+'</td></tr><tr><td>Overtime ('+od+' days)</td><td class="right">'+money(overtime)+'</td></tr><tr><td>Holiday / Weekly Working ('+hol+' days)</td><td class="right">'+money(holiday)+'</td></tr><tr><th>Gross Salary</th><th class="right">'+money(gross)+'</th></tr><tr><td>Manual Deduction</td><td class="right negative">− '+money(ded)+'</td></tr><tr><th>Net Salary</th><th class="right positive">'+money(net)+'</th></tr></tbody></table></div></div>';
+  }
+  root.querySelector('#erpCalcSalary').onclick=calculate;
+  root.querySelector('#erpPrintSalary').onclick=function(){if(!root.querySelector('#erpSalaryStatement'))calculate();if(root.querySelector('#erpSalaryStatement'))window.print()};
+ }
+ function settlementView(){
+  var root=v.querySelector('#erpPayrollContent');
+  root.innerHTML='<div class="panel"><h3>Employee Information</h3><div class="formgrid">'+fieldP('erpSetName','Employee Name','text','placeholder="Enter employee name"')+fieldP('erpSetNo','ERP Number','text','placeholder="Enter ERP number"')+'</div></div><div class="panel"><h3>End of Service Settlement</h3><div class="formgrid">'+fieldP('erpBasic','Basic Salary (AED)','number','min="0" step="0.01"','1200')+fieldP('erpGross','Gross Salary (AED)','number','min="0" step="0.01"','2262')+fieldP('erpJoin','Date of Joining','date','')+fieldP('erpLast','Last Working Day','date','')+fieldP('erpLeave','Unused Leave Balance (Days)','number','min="0" step="0.5"','0')+fieldP('erpNotice','Notice / Pending Salary (Months)','number','min="0" step="0.1"','0')+'<div class="field"><label for="erpReason">Reason for Leaving</label><select id="erpReason"><option value="Resignation">Resignation</option><option value="Termination">Termination</option></select></div></div><p class="muted" id="erpServiceInfo">Enter joining date and last working day to calculate service duration.</p><div class="notice">Gratuity calculation follows the supplied calculator rule: 21 days of basic salary per year for the first 5 years, then 30 days per additional year, capped at 24 months of gross salary.</div><div class="row" style="margin-top:12px"><button type="button" class="btn primary" id="erpCalcSet">Calculate Settlement</button><button type="button" class="btn" id="erpPrintSet">Print Statement</button></div><div id="erpSetResult"></div></div>';
+  function service(){
+   var a=val('erpJoin'),b=val('erpLast'),info=root.querySelector('#erpServiceInfo');
+   if(!a||!b){info.textContent='Enter joining date and last working day to calculate service duration.';return null}
+   var start=new Date(a+'T00:00:00'),end=new Date(b+'T00:00:00');
+   if(isNaN(start)||isNaN(end)||end<start){info.textContent='Invalid service dates. Last working day must be on or after joining date.';return null}
+   var days=Math.floor((end-start)/86400000),years=days/365;
+   var whole=Math.floor(days/365),rem=days%365;
+   info.textContent='Service duration: '+whole+' years, '+Math.floor(rem/30)+' months, '+(rem%30)+' days (approximately '+years.toFixed(2)+' years).';
+   return {days:days,years:years,whole:whole,months:Math.floor(rem/30),extra:rem%30};
+  }
+  ['erpJoin','erpLast'].forEach(function(id){root.querySelector('#'+id).onchange=service});
+  function calculate(){
+   var s=service(),basic=n('erpBasic'),gross=n('erpGross'),leave=n('erpLeave'),notice=n('erpNotice');
+   if(!s||basic<0||gross<0||leave<0||notice<0){alert('Please enter valid dates and non-negative salary, leave, and notice values.');return}
+   var first=Math.min(s.years,5),after=Math.max(0,s.years-5),gratuity=(basic/30)*(first*21+after*30),cap=gross*24;
+   gratuity=Math.min(gratuity,cap);
+   var leavePay=gross/30*leave,noticePay=gross*notice,total=gratuity+leavePay+noticePay;
+   var name=val('erpSetName'),emp=val('erpSetNo');
+   root.querySelector('#erpSetResult').innerHTML='<div class="panel" id="erpSettlementStatement"><h3>End of Service Settlement Statement</h3><p class="muted">'+e(name||'Employee')+(emp?' · ERP No: '+e(emp):'')+' · '+e(val('erpJoin'))+' to '+e(val('erpLast'))+'</p><div class="scroll"><table><tbody><tr><td>Service Duration</td><td class="right">'+s.whole+' years, '+s.months+' months, '+s.extra+' days</td></tr><tr><td>Gratuity</td><td class="right">'+money(gratuity)+'</td></tr><tr><td>Unused Leave Encashment</td><td class="right">'+money(leavePay)+'</td></tr><tr><td>Notice / Pending Salary</td><td class="right">'+money(noticePay)+'</td></tr><tr><th>Total Payable</th><th class="right positive">'+money(total)+'</th></tr></tbody></table></div><p class="muted">Leaving reason: '+e(val('erpReason'))+'.</p></div>';
+  }
+  root.querySelector('#erpCalcSet').onclick=calculate;
+  root.querySelector('#erpPrintSet').onclick=function(){if(!root.querySelector('#erpSettlementStatement'))calculate();if(root.querySelector('#erpSettlementStatement'))window.print()};
+ }
+ shell();
 }
 
 function txTable(rows){if(!rows.length)return '<p class="muted">No transactions yet.</p>';return '<div class="scroll"><table><thead><tr><th>Date</th><th>Module</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(function(t){return '<tr><td>'+esc(t.date)+'</td><td>'+esc(t.module||t.kind)+'</td><td>'+esc(t.description||t.reference||'—')+'</td><td>'+money(t.amount,t.currency)+'</td><td>'+(t.voided?'<span class="tag">Voided</span>':'<span class="tag">Posted</span>')+'</td><td>'+(t.voided?'<button class="btn" data-unvoid="'+esc(t.id)+'">Unvoid</button>':'<button class="btn danger" data-void="'+esc(t.id)+'">Void</button>')+'</td></tr>'}).join('')+'</tbody></table></div>'}
