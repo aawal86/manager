@@ -249,7 +249,7 @@ usableCard('AED');
 var heldBdtAccounts=S.accounts.filter(function(a){return a.type==='asset'&&a.currency==='BDT'&&a.kind==='held'});
 html+='<div class="stat usable-stat"><div>Held Assets · BDT</div><b>'+money(accountSum(heldBdtAccounts,'BDT'),'BDT')+'</b><div class="usable-breakdown">'+(heldBdtAccounts.length?heldBdtAccounts.map(function(a){return '<div class="usable-account-line"><span>'+esc(a.name)+'</span><strong>'+money(bal(a),'BDT')+'</strong></div>'}).join(''):'<span class="muted">No held BDT accounts</span>')+'</div></div>';
 card('Investment · BDT',money(sums('asset','BDT','investment'),'BDT'));
-card('Gold Asset · BDT',money(sums('asset','BDT','gold'),'BDT'));
+liabilityCard('BDT');
 liabilityCard('AED');
 var familyExpenseBdt=tx.filter(function(t){return t.currency==='BDT'&&(t.kind==='familyexpense'||(t.kind==='expense'&&(/^Family Expenses(?: ·|$)/.test(t.module||'')||['Expenses for Mother','Donation for Mosque','Tuition Fee','Educational Fee','Madrasa Fee','Electric Bill','Gas Bill','Transport'].includes(t.module||''))))}).reduce(function(n,t){return n+Number(t.amount||0)},0);
 card('Family Expense · BDT',money(familyExpenseBdt,'BDT'));
